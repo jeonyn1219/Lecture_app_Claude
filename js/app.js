@@ -235,7 +235,16 @@
   window.addEventListener('appinstalled', () => { deferredPrompt = null; toast('설치가 끝났어요!'); if (st.screen === 'home') render(); });
 
   // ---------- 그리기 ----------
+  function route() {
+    const m = location.hash.match(/^#\/([a-z]+)(?:\/([a-z0-9]+))?/);
+    return m ? { name: m[1], sub: m[2] || '' } : { name: 'home', sub: '' };
+  }
   function render() {
+    const rt = route();
+    if (st.screen === 'home' && rt.name !== 'home' && window.Views && window.Views[rt.name]) {
+      window.Views[rt.name].render(app, rt.sub);
+      return;
+    }
     const v = { school: vSchool, term: vTerm, course: vCourse, avatar: vAvatar, home: vHome }[st.screen];
     app.innerHTML = v();
     const nick = document.getElementById('nick');
@@ -281,7 +290,12 @@
       case 'restart': go('school'); break;
       case 'edit': st.tab = 'basic'; go('avatar'); break;
       case 'nav-home': window.scrollTo(0, 0); break;
-      case 'mod': toast(C.modules[v].name + ' 콘텐츠는 다음 버전에서 열려요'); break;
+      case 'mod': {
+        const view = C.modules[v].view;
+        if (view && window.Views && window.Views[view]) location.hash = '#/' + view;
+        else toast(C.modules[v].name + ' 콘텐츠는 다음 버전에서 열려요');
+        break;
+      }
       case 'soon': toast(v + ' 화면은 다음 버전에서 열려요'); break;
       case 'install':
         if (deferredPrompt) {
@@ -292,6 +306,7 @@
     }
   });
 
+  window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
   render();
 
   // ---------- 오프라인 지원(서비스 워커) ----------

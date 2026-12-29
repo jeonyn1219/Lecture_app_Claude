@@ -5,7 +5,7 @@
    - 나중에 교수자 관리 화면이 생기면 이 값을 화면에서 수정하게 됩니다.
    ========================================================= */
 window.APP_CONFIG = {
-  version: '0.1.0',
+  version: '0.2.1',
   appName: '운동과학 실험실',
 
   // 디자인 값 (시안 A 파스텔 스티커)
@@ -37,8 +37,8 @@ window.APP_CONFIG = {
     lab:   { name: '가상 실험실',   desc: '주차별 실험 · 변수 조절', bg: '#DCEBFF', icon: 'M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3M7 15h10' },
     rx:    { name: '운동처방 가이드', desc: 'FITT-VP · 대상자별 처방', bg: '#D9F6EE', icon: 'M5 4h14v17H5zM9 4V3h6v1M8 13h2l1.5-3 2 6 1.5-3h1' },
     habit: { name: '운동 실천 기록', desc: '운동 체크인 · 주간 목표', bg: '#FFE6F2', icon: 'M5 5h14v16H5zM3 9h18M8 3v4M16 3v4M9 15l2 2 4-4' },
-    body:  { name: '내 몸 기록',     desc: '체성분 · 체력 그래프',   bg: '#FFF1C7', icon: 'M4 20V10M10 20V4M16 20v-7M22 20H2' },
-    calc:  { name: '계산기 공방',    desc: '칼로리 · METs · 1RM',   bg: '#FFE1DA', icon: 'M5 3h14v18H5zM8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01' },
+    body:  { name: '체성분 분석실',  desc: '결과지 사진 · 자동 해설 · 변화', view: 'body',   bg: '#FFF1C7', icon: 'M4 20V10M10 20V4M16 20v-7M22 20H2' },
+    calc:  { name: '계산기 공방',    desc: '칼로리 · METs · 1RM', view: 'calc',   bg: '#FFE1DA', icon: 'M5 3h14v18H5zM8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01' },
     quiz:  { name: '퀴즈 아레나',    desc: '핵심 개념 · 오답노트',   bg: '#E5E0FF', icon: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4' }
   },
 
