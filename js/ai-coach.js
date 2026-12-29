@@ -30,7 +30,7 @@
   A.modules.aicoach = A.modules.aicoach || { name: '나만의 AI 코치', desc: '운동·영양 상담 · 근거와 계산', view: 'aicoach', bg: '#DFD7FF', emoji: '🤖', icon: 'M4 5h16v11H11l-4 4v-4H4zM8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01' };
   A.courses.forEach((c) => {
     c.mods = c.mods.filter((m) => m !== 'aicoach');
-    if (deployed.on && deployed.courses.indexOf(c.id) >= 0) c.mods.splice(Math.max(0, c.mods.indexOf('coach') + 1), 0, 'aicoach');
+    if (deployed.on && (deployed.courses.indexOf(c.id) >= 0 || (c.general && deployed.courses.indexOf('diet') >= 0))) c.mods.splice(Math.max(0, c.mods.indexOf('coach') + 1), 0, 'aicoach');
   });
 
   // ---------- 저장한 상담 ----------

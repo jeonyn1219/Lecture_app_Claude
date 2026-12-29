@@ -95,7 +95,7 @@
     p.done = !!s.done || (!!p.done && !!p.course);
     write('esa.profile.v1', p);
   }
-  const LOGINERR = { invalid_credentials: '학번이나 비밀번호가 맞지 않아요.', user_already_exists: '이미 가입한 학번이에요. 로그인해 주세요. 가입한 적이 없다면 교수님께 알려 주세요.', email_exists: '이미 가입한 학번이에요. 로그인해 주세요.', weak_password: '더 어려운 비밀번호로 정해 주세요.', same_password: '지금과 다른 비밀번호로 정해 주세요.', email_not_confirmed: '서버 설정이 끝나지 않았어요. 교수님께 알려 주세요.' };
+  const LOGINERR = { invalid_credentials: '학번(아이디)이나 비밀번호가 맞지 않아요.', user_already_exists: '이미 쓰고 있는 학번(아이디)이에요. 가입했다면 로그인하고, 가입한 적이 없는 내 학번이라면 교수님께 알려 주세요.', email_exists: '이미 쓰고 있는 학번(아이디)이에요. 로그인해 주세요.', weak_password: '더 어려운 비밀번호로 정해 주세요.', same_password: '지금과 다른 비밀번호로 정해 주세요.', email_not_confirmed: '서버 설정이 끝나지 않았어요. 교수님께 알려 주세요.' };
   const nice = (e) => { if (LOGINERR[e.code]) e.message = LOGINERR[e.code]; else if (!/[가-힣]/.test(e.message)) e.message = '처리하지 못했어요. 잠시 뒤 다시 해 주세요. (' + e.code + ')'; return e; };
 
   async function enter(t, adopt) {
@@ -248,7 +248,7 @@
     sync: sync, dirty: dirty, state: () => state, last: () => (read(MKEY, {}) || {}).last || 0, rpc: rpc,
     settings: async (patch) => patch ? http('PATCH', '/rest/v1/settings?id=eq.1', patch, await token(), { headers: { Prefer: 'return=minimal' } }) : (await http('GET', '/rest/v1/settings?select=signup_code,signup_open', undefined, await token()))[0],
     // 화면 아래 안내에 쓰는 문장
-    where: () => !on || !S || S.role !== 'student' ? '모든 정보는 이 기기에만 저장돼요.' : S.health ? '기록은 내 학번 계정에 저장되고 담당 교수님이 볼 수 있어요.' : '건강 기록은 이 기기에만 저장돼요.',
+    where: () => !on || !S || S.role !== 'student' ? '모든 정보는 이 기기에만 저장돼요.' : S.health ? '기록은 내 계정에 저장되고 담당 교수님이 볼 수 있어요.' : '건강 기록은 이 기기에만 저장돼요.',
     _merge: merge
   };
 })();

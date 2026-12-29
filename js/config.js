@@ -5,7 +5,7 @@
    - 나중에 교수자 관리 화면이 생기면 이 값을 화면에서 수정하게 됩니다.
    ========================================================= */
 window.APP_CONFIG = {
-  version: '0.6.0',
+  version: '0.6.2',
   appName: '나의 강의실',
 
   // 디자인 값 (시안 A 파스텔 스티커)
@@ -23,7 +23,9 @@ window.APP_CONFIG = {
     { id: 'gdu', name: '강동대학교', short: '강동대', ini: 'G', color: '#2466B0', logo: './icons/schools/gdu.png' },
     { id: 'ku', name: '건국대학교', short: '건국대', ini: 'K', color: '#026F3C', logo: './icons/schools/ku.png' },
     { id: 'nsu', name: '남서울대학교', short: '남서울대', ini: 'N', color: '#0D4596', logo: './icons/schools/nsu.png' },
-    { id: 'hsu', name: '한신대학교', short: '한신대', ini: 'H', color: '#4A2D97', logo: './icons/schools/hsu.png' }
+    { id: 'hsu', name: '한신대학교', short: '한신대', ini: 'H', color: '#4A2D97', logo: './icons/schools/hsu.png' },
+    // 대학생이 아닌 이용자: 학번 대신 아이디로 가입하고, 학기·수업 선택 없이 아래 course 메뉴로 바로 들어감
+    { id: 'gen', name: '일반 이용자', short: '일반', ini: ' ', color: '#E0705E', general: true, course: 'health' }
   ],
 
   years: ['2027'],
@@ -48,7 +50,9 @@ window.APP_CONFIG = {
     { id: 'anat', name: '기능해부학', mods: ['quiz'], quest: '핵심 개념 퀴즈 1세트 풀기' },
     { id: 'rx', name: '운동처방론', mods: ['rx', 'calc', 'body', 'quiz'], quest: '대상자 1명 처방 카드 만들기' },
     { id: 'diet', name: '운동과 다이어트', mods: ['coach', 'habit', 'body', 'calc', 'quiz'], quest: '' },
-    { id: 'meas', name: '체육측정평가 및 통계학', mods: ['body', 'calc', 'quiz'], quest: '측정값 1회 기록하기' }
+    { id: 'meas', name: '체육측정평가 및 통계학', mods: ['body', 'calc', 'quiz'], quest: '측정값 1회 기록하기' },
+    // general: 일반 이용자용 (학생의 수업 선택 화면에는 나오지 않음). 메뉴는 like 과목과 같고 without만 뺌
+    { id: 'health', name: '건강 관리', like: 'diet', without: ['quiz'], mods: [], quest: '', general: true }
   ],
 
   // 캐릭터 꾸미기 선택지
@@ -71,5 +75,14 @@ window.APP_CONFIG = {
   teacherKey: { salt: '46b15d4aaac875302c33c0bcc9aea851', iter: 600000, check: 'bbace99dd38f72a028a55423709ee1fd1ce9a87e91f40bee10428ddc0e99bdfd' },
 
   // 주간 신체활동 목표 (WHO, 2020: 성인 주 150–300분 중강도)
-  weeklyGoalMin: 150
+  weeklyGoalMin: 150,
+
+  // 레벨 1~5가 되는 데 필요한 누적 XP
+  levels: {
+    student: [0, 100, 250, 450, 700],
+    // 일반 이용자: 학기가 없으므로 건강 습관을 이어 간 기간에 맞춤 (js/progress.js)
+    general: [0, 150, 600, 1100, 1900]
+  }
 };
+// like가 있는 과목은 그 과목의 메뉴를 따라감
+window.APP_CONFIG.courses.forEach((c, i, all) => { if (c.like) c.mods = all.find((x) => x.id === c.like).mods.filter((m) => c.without.indexOf(m) < 0); });

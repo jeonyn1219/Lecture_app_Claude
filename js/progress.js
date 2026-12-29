@@ -9,8 +9,19 @@
   const U = window.UI;
 
   // 레벨 기준: 그 레벨이 되는 데 필요한 누적 XP
-  const LEVELS = [0, 100, 250, 450, 700];
-  const MAX = LEVELS.length;
+  // 학생과 일반 이용자의 기준이 다름 (js/config.js의 levels)
+  const C = window.APP_CONFIG;
+  const isGen = (school) => !!(C.schools.find((s) => s.id === school) || {}).general;
+  const mine = () => {
+    if (window.App && window.App.getProfile) return isGen(window.App.getProfile().school);
+    try { return isGen((JSON.parse(localStorage.getItem('esa.profile.v1') || 'null') || {}).school); } catch (e) { return false; }
+  };
+  const levels = (g) => (g ? C.levels.general : C.levels.student);
+  const MAX = C.levels.student.length;
+  // 일반 이용자에게는 학습용 항목(계산기 써 보기)을 빼고 건강 실천만 셈
+  const NOGEN = ['calc', 'calcall'];
+  const rules = (g) => Object.keys(RULES).filter((k) => !g || NOGEN.indexOf(k) < 0);
+  const badges = (g) => BADGES.filter((b) => !g || NOGEN.indexOf(b[0]) < 0);
 
   // XP 규칙 (화면 안내에도 그대로 쓰임)
   const RULES = {
@@ -43,8 +54,8 @@
     ['body1', '내 몸 알기', '체성분을 처음 기록하기', (s) => count(s, 'body') >= 1, 'M4 20V10M10 20V4M16 20v-7M22 20H2', '#FFF1C7'],
     ['body2', '변화 추적자', '체성분을 2번 이상 기록해 변화 비교하기', (s) => count(s, 'body') >= 2, 'M3 17l6-6 4 4 8-8M15 7h6v6', '#FFF1C7'],
     ['calcall', '계산기 마스터', '계산기 6종을 모두 써 보기', (s) => CALC_IDS.every((id) => s.got['calc:' + id]), 'M5 3h14v18H5zM8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01', '#E5E0FF'],
-    ['lv3', '중급자', '레벨 3 되기', (s) => levelOf(s.xp) >= 3, 'M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.6 7.1 18.2l.9-5.5-4-3.9 5.5-.8z', '#FFE6F2'],
-    ['lv5', '최고 레벨', '레벨 5 되기', (s) => levelOf(s.xp) >= 5, 'M3 8l4 4 5-7 5 7 4-4-2 11H5z', '#FFE6F2']
+    ['lv3', '중급자', '레벨 3 되기', (s) => levelOf(s.xp, mine()) >= 3, 'M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.6 7.1 18.2l.9-5.5-4-3.9 5.5-.8z', '#FFE6F2'],
+    ['lv5', '최고 레벨', '레벨 5 되기', (s) => levelOf(s.xp, mine()) >= 5, 'M3 8l4 4 5-7 5 7 4-4-2 11H5z', '#FFE6F2']
   ];
 
   function load() {
@@ -73,9 +84,9 @@
     }, 0);
   }
 
-  function levelOf(xp) { let l = 1; LEVELS.forEach((t, i) => { if (xp >= t) l = i + 1; }); return Math.min(l, MAX); }
+  function levelOf(xp, g) { let l = 1; levels(g).forEach((t, i) => { if (xp >= t) l = i + 1; }); return Math.min(l, MAX); }
   function info() {
-    const s = load(), lv = levelOf(s.xp);
+    const s = load(), g = mine(), LEVELS = levels(g), lv = levelOf(s.xp, g);
     const cur = LEVELS[lv - 1], next = lv < MAX ? LEVELS[lv] : null;
     return { xp: s.xp, level: lv, max: MAX, cur: cur, next: next, pct: next ? Math.round((s.xp - cur) / (next - cur) * 100) : 100, badges: s.badges };
   }
@@ -83,17 +94,18 @@
   // 활동 기록 → XP 지급 (같은 key는 한 번만)
   function award(kind, id) {
     const r = RULES[kind];
-    if (!r) return;
+    const g = mine();
+    if (!r || rules(g).indexOf(kind) < 0) return;
     const s = load();
     const key = kind + ':' + (id || dateKey());
     if (s.got[key]) return;
-    const before = levelOf(s.xp);
+    const before = levelOf(s.xp, g);
     s.got[key] = dateKey();
     s.xp += r.xp;
     const newBadges = [];
-    BADGES.forEach((b) => { if (!s.badges[b[0]] && b[3](s)) { s.badges[b[0]] = dateKey(); newBadges.push(b[1]); } });
+    badges(g).forEach((b) => { if (!s.badges[b[0]] && b[3](s)) { s.badges[b[0]] = dateKey(); newBadges.push(b[1]); } });
     save(s);
-    const after = levelOf(s.xp);
+    const after = levelOf(s.xp, g);
     let msg = '+' + r.xp + ' XP · ' + r.name;
     if (after > before) { setTimeout(() => levelUpPopup(after), 400); msg = ''; }
     if (newBadges.length) msg = (msg ? msg + ' · ' : '') + '뱃지 「' + newBadges.join('」「') + '」';
@@ -101,7 +113,7 @@
   }
   // ---------- 레벨업 팝업: '착' 하고 뜨는 소품 획득 안내 ----------
   const GEAR_INFO = {
-    2: ['hband', '헤어밴드', '땀을 막아 주는 학교 색 헤어밴드'],
+    2: ['hband', '헤어밴드', '땀을 막아 주는 헤어밴드'],
     3: ['shoes', '운동화', '가볍게 달릴 수 있는 운동화'],
     4: ['watch', '스마트워치', '심박수를 재는 스마트워치'],
     5: ['medal', '금메달', '최고 레벨 달성 기념 금메달']
@@ -139,23 +151,23 @@
     render: function () {
       // 홈과 같은 틀(위: 로고·수업, 아래: 메뉴) 안에 그림
       if (window.App && window.App.shell) window.App.shell('badges'); else U.subHeader('레벨 · 뱃지', '#/home');
-      const box = U.body(), i = info();
-      const got = BADGES.filter((b) => i.badges[b[0]]).length;
-      const gear = [['기본 과잠', '']].concat([2, 3, 4, 5].map((n) => [GEAR_INFO[n][1], GEAR_INFO[n][2]]));
+      const box = U.body(), i = info(), g = mine(), BS = badges(g);
+      const got = BS.filter((b) => i.badges[b[0]]).length;
+      const gear = [[g ? '기본 점퍼' : '기본 과잠', '']].concat([2, 3, 4, 5].map((n) => [GEAR_INFO[n][1], GEAR_INFO[n][2]]));
       let h = window.App && window.App.profileCard ? window.App.profileCard() : '';
-      h += '<div class="card"><h2 class="h2">나의 뱃지 <small class="hint">' + got + ' / ' + BADGES.length + '</small></h2><div class="bgrid">' +
-        BADGES.map((b) => {
+      h += '<div class="card"><h2 class="h2">나의 뱃지 <small class="hint">' + got + ' / ' + BS.length + '</small></h2><div class="bgrid">' +
+        BS.map((b) => {
           const on = i.badges[b[0]];
           return '<div class="bdg' + (on ? ' on' : '') + '"><div class="bic" style="background:' + (on ? b[5] : '#fff') + '">' + U.icon(b[4], on ? '#23264A' : '#7A7F9E') + '</div>' +
             '<div class="bn">' + U.esc(b[1]) + '</div><div class="bd">' + (on ? U.esc(on) + ' 획득' : U.esc(b[2])) + '</div></div>';
         }).join('') + '</div></div>';
       h += '<div class="card"><h2 class="h2">레벨별 소품</h2><table class="tb">' +
-        LEVELS.map((t, n) => '<tr><td>' + (i.level > n ? '✅' : '🔒') + ' Lv.' + (n + 1) + '</td><td>' + U.esc(gear[n][0]) + '</td><td>' + t + ' XP</td></tr>').join('') + '</table></div>';
+        levels(g).map((t, n) => '<tr><td>' + (i.level > n ? '✅' : '🔒') + ' Lv.' + (n + 1) + '</td><td>' + U.esc(gear[n][0]) + '</td><td>' + t + ' XP</td></tr>').join('') + '</table></div>';
       h += '<div class="card"><h2 class="h2">경험치 받는 방법</h2><table class="tb"><tr><th>활동</th><th>XP</th><th>횟수</th></tr>' +
-        Object.keys(RULES).map((k) => '<tr><td>' + U.esc(RULES[k].name) + '</td><td>+' + RULES[k].xp + '</td><td>' + U.esc(RULES[k].when) + '</td></tr>').join('') + '</table></div>';
+        rules(g).map((k) => '<tr><td>' + U.esc(RULES[k].name) + '</td><td>+' + RULES[k].xp + '</td><td>' + U.esc(RULES[k].when) + '</td></tr>').join('') + '</table></div>';
       box.innerHTML = h;
     }
   };
 
-  window.Progress = { levelUpPopup: levelUpPopup, weekDays: weekDays, dayMinutes: dayMinutes, weekMinutes: weekMinutes, award: award, afterExercise: afterExercise, info: info, dateKey: dateKey, LEVELS: LEVELS, RULES: RULES, BADGES: BADGES };
+  window.Progress = { levelUpPopup: levelUpPopup, weekDays: weekDays, dayMinutes: dayMinutes, weekMinutes: weekMinutes, award: award, afterExercise: afterExercise, info: info, dateKey: dateKey, levelOf: (xp, school) => levelOf(xp, isGen(school)), RULES: RULES, BADGES: BADGES };
 })();

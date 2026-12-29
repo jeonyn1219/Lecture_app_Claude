@@ -65,9 +65,13 @@
   const CL = window.Cloud && window.Cloud.on ? window.Cloud : null;
   const me = () => (CL ? CL.student() : null);
   if (me() && C.schools.some((s) => s.id === me().school)) st.school = me().school;
+  // 일반 이용자(대학생이 아님)는 학기·수업을 고르지 않음 (js/config.js의 general)
+  const gen = () => { const s = C.schools.find((x) => x.id === st.school); return s && s.general ? s : null; };
+  const setGen = () => { if (gen()) { st.year = C.defaultYear; st.sem = C.defaultSemester; st.course = gen().course; } else if (st.course && (C.courses.find((c) => c.id === st.course) || {}).general) { st.course = null; } };
+  setGen();
   if (st.done && st.school && st.course) st.screen = 'home';
   if (CL && !me()) st.screen = 'start';
-  else if (me() && st.screen !== 'home') st.screen = 'term';
+  else if (me() && st.screen !== 'home') st.screen = gen() ? 'avatar' : 'term';
   // 교수자 확인: 비밀번호에서 만든 열쇠(token)가 맞을 때만 교수자 화면을 엶
   const TKEY = 'esa.teacher.v1';
   const hex = (buf) => Array.from(new Uint8Array(buf)).map((x) => x.toString(16).padStart(2, '0')).join('');
@@ -132,6 +136,7 @@
     return '<header class="hbar">' + logoBox() + (txt ? '<span class="tagp">' + esc(txt) + '</span>' : '') + '</header>';
   }
   const termTxt = () => st.year + '년 ' + st.sem;
+  const clsTxt = () => { const c = course(); return gen() ? gen().name : termTxt() + ' · ' + (c ? c.name : ''); };
   const back = (label) => '<button class="bk" data-act="back">‹ ' + (label || '이전') + '</button>';
   const COLORS = ['#A2F2DC', '#FFD4DF', '#DFD7FF', '#FFC93C', '#FFFFFF'];
 
@@ -200,7 +205,7 @@
 
   function vCourse() {
     return '<main class="screen">' + headbar(termTxt()) + (st.done ? '<button class="bk" data-act="home">‹ 홈</button>' : back()) + '<h1>어떤 수업을 들을까요?</h1>' +
-      C.courses.map((c, i) => '<button class="big pick" style="background:' + COLORS[i % 5] + '" data-act="course" data-v="' + c.id + '">' + esc(c.name) + '　›</button>').join('') +
+      C.courses.filter((c) => !c.general).map((c, i) => '<button class="big pick" style="background:' + COLORS[i % 5] + '" data-act="course" data-v="' + c.id + '">' + esc(c.name) + '　›</button>').join('') +
       (st.done ? '<button class="linkbtn" data-act="back" style="align-self:center">' + (me() ? '학기 바꾸기' : '학교·학기 바꾸기') + '</button>' : '') + '</main>';
   }
 
@@ -228,7 +233,7 @@
       panel = optRow('스타일', 'hairStyle', A.hairStyles[a.gender]) + optRow('색', 'hair', A.hairColors, true);
     }
     const tabs = [['basic', '기본'], ['face', '얼굴'], ['hair', '헤어']];
-    return '<main class="screen">' + headbar(termTxt() + ' · ' + (course() ? course().name : '')) + back(st.done ? '홈' : '') + '<h1>나만의 캐릭터</h1>' +
+    return '<main class="screen">' + headbar(clsTxt()) + (gen() && me() && !st.done ? '' : back(st.done ? '홈' : '')) + '<h1>나만의 캐릭터</h1>' +
       '<div class="fig">' + Avatar.svg(o, 190) + '<div class="nm" id="nameTag">' + esc(st.name || '이름을 지어주세요') + '</div></div>' +
       '<div class="tabs" role="tablist" aria-label="꾸미기 항목">' +
       tabs.map(([v, l]) => '<button role="tab" class="pill' + (st.tab === v ? ' on' : '') + '" aria-selected="' + (st.tab === v) + '" data-act="tab" data-v="' + v + '">' + l + '</button>').join('') + '</div>' +
@@ -250,7 +255,7 @@
   // 홈·수업 도구·뱃지가 함께 쓰는 틀
   function shell(cur) {
     const c = course();
-    app.innerHTML = pvbar() + '<main class="screen tabbed">' + headbar(termTxt() + ' · ' + (c ? c.name : '')) + '<div class="stack" id="vbody"></div></main>' + nav(cur);
+    app.innerHTML = pvbar() + '<main class="screen tabbed">' + headbar(clsTxt()) + '<div class="stack" id="vbody"></div></main>' + nav(cur);
     return document.getElementById('vbody');
   }
   function noteBox(c) { return c && c.note ? '<div class="note">' + esc(c.note) + '</div>' : ''; }
@@ -258,7 +263,7 @@
   function vHome() {
     const c = course();
     const mods = c ? c.mods : [];
-    let h = profileCard() + '<div class="grid2"><button class="pill" data-act="edit">캐릭터 꾸미기</button><button class="pill" data-act="restart">수업 변경</button></div>';
+    let h = profileCard() + '' + (gen() ? '<button class="pill" data-act="edit">캐릭터 꾸미기</button>' : '<div class="grid2"><button class="pill" data-act="edit">캐릭터 꾸미기</button><button class="pill" data-act="restart">수업 변경</button></div>');
     if (mods.includes('habit')) {
       const P = window.Progress;
       const wkDays = P ? P.weekDays().map((d) => P.dayMinutes(d)) : [0, 0, 0, 0, 0, 0, 0];
@@ -367,13 +372,13 @@
     const idx = ORDER.indexOf(st.screen);
     switch (act) {
       // 고르면 바로 다음 화면으로 넘어감
-      case 'begin': if (CL && !me() && !st.preview) { go('slogin'); break; } if (me()) { go(st.done && st.course ? 'home' : 'term'); break; } go(st.done && st.school && st.course ? 'home' : 'school'); break;
+      case 'begin': if (CL && !me() && !st.preview) { go('slogin'); break; } if (me()) { go(st.done && st.course ? 'home' : gen() ? 'avatar' : 'term'); break; } go(st.done && st.school && st.course ? 'home' : 'school'); break;
       case 'first': go('start'); break;
       case 'home': go('home'); break;
-      case 'school': if (!me()) st.school = v; save(); go('term'); break;
+      case 'school': if (!me()) st.school = v; setGen(); save(); go(gen() ? (st.done ? 'home' : 'avatar') : 'term'); break;
       case 'term': st.year = b.dataset.y; st.sem = v; save(); go('course'); break;
       case 'course': st.course = v; save(); st.tab = 'basic'; go(st.done ? 'home' : 'avatar'); break;
-      case 'back': if (me() && st.screen === 'term') { go('course'); break; } go(st.screen === 'avatar' && st.done ? 'home' : ORDER[Math.max(0, idx - 1)]); break;
+      case 'back': if (gen() && st.screen === 'avatar' && !st.done) { go('school'); break; } if (me() && st.screen === 'term') { go('course'); break; } go(st.screen === 'avatar' && st.done ? 'home' : ORDER[Math.max(0, idx - 1)]); break;
       case 'next': st.done = true; save(); go('home'); break;
       case 'tab': st.tab = v; render(); break;
       case 'av': {
@@ -426,6 +431,7 @@
     if (C.years.includes(p.year)) st.year = p.year;
     if (C.semesters.includes(p.sem)) st.sem = p.sem;
     if (C.courses.some((c) => c.id === p.course)) st.course = p.course;
+    setGen();
     if (typeof p.done === 'boolean') st.done = p.done;
     save(); render();
   }

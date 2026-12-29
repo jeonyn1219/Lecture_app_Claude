@@ -23,3 +23,4 @@
 .codebox { font-size: 30px; letter-spacing: 3px; text-align: center; background: var(--yel2); border-radius: 14px; padding: 10px; user-select: all; }
 .danger { background: #FFE1DA; }
 .tscroll { overflow-x: auto; } .tscroll .tb { font-size: 13px; } .tscroll .tb th, .tscroll .tb td { padding: 7px 3px; }
+.agree[hidden], .fsel select[hidden] { display: none; }

@@ -14,11 +14,19 @@
   const schoolSel = () => {
     let last = ''; try { last = localStorage.getItem(LASTS) || ''; } catch (e) { /* 무시 */ }
     if (C.schools.length === 1) return '<input type="hidden" id="fsc" value="' + esc(C.schools[0].id) + '">';
-    return '<label class="lbl" for="fsc">학교</label><select id="fsc"><option value="">학교를 골라 주세요</option>' + C.schools.map((s) => '<option value="' + esc(s.id) + '"' + (s.id === last ? ' selected' : '') + '>' + esc(s.name) + '</option>').join('') + '</select>';
+    return '<label class="lbl" for="fsc">학교 또는 이용자</label><select id="fsc"><option value="">골라 주세요</option>' + C.schools.map((s) => '<option value="' + esc(s.id) + '"' + (s.id === last ? ' selected' : '') + '>' + esc(s.name) + (s.general ? ' (대학생이 아님)' : '') + '</option>').join('') + '</select>';
   };
-  const NO = '<label class="lbl" for="fno">학번</label><input id="fno" type="text" inputmode="numeric" autocomplete="username" maxlength="12">';
-  const adoptBox = () => CL.orphan() ? '<label class="agree"><input type="checkbox" id="fad" checked><span>이 기기에 있던 내 기록을 이 학번으로 가져오기<br><small class="hint">다른 사람이 쓰던 기기라면 체크를 꺼 주세요.</small></span></label>' : '';
-  const badPw = (a, b, no) => a.length < 8 ? '비밀번호는 8자 이상으로 정해 주세요.' : no && a.indexOf(no) >= 0 ? '비밀번호에 학번을 넣지 마세요.' : a !== b ? '비밀번호 두 칸이 서로 달라요.' : '';
+  const isGen = (id) => !!(C.schools.find((s) => s.id === id) || {}).general;
+  // 고른 소속에 따라 '학번' 칸을 '아이디' 칸으로 바꿈
+  function idField(after) {
+    const f = () => { const g = isGen($('fsc').value); $('fnol').innerHTML = g ? '아이디 <small class="hint">영어 소문자·숫자 4–12자</small>' : '학번'; $('fno').inputMode = g ? 'text' : 'numeric'; if (after) after(g); };
+    $('fsc').addEventListener('change', f); f();
+  }
+  const readId = () => { const v = $('fno').value.trim(); return isGen($('fsc').value) ? v.toLowerCase() : v; };
+  const badId = (s, no) => isGen(s) ? (/^[a-z0-9]{4,12}$/.test(no) ? '' : '아이디는 영어 소문자와 숫자로 4–12자를 넣어 주세요.') : /^\d{4,12}$/.test(no) ? '' : '학번은 숫자로만 넣어 주세요.';
+  const NO = '<label class="lbl" for="fno" id="fnol">학번</label><input id="fno" type="text" inputmode="numeric" autocapitalize="none" autocomplete="username" maxlength="12">';
+  const adoptBox = () => CL.orphan() ? '<label class="agree"><input type="checkbox" id="fad" checked><span>이 기기에 있던 내 기록을 내 계정으로 가져오기<br><small class="hint">다른 사람이 쓰던 기기라면 체크를 꺼 주세요.</small></span></label>' : '';
+  const badPw = (a, b, no) => a.length < 8 ? '비밀번호는 8자 이상으로 정해 주세요.' : no && a.indexOf(no) >= 0 ? '비밀번호에 학번(아이디)을 넣지 마세요.' : a !== b ? '비밀번호 두 칸이 서로 달라요.' : '';
   // 양식 보내기: 누르는 동안 단추를 잠그고, 문제가 있으면 문장으로 알려 줌
   function onSubmit(form, busy, fn) {
     form.addEventListener('submit', async (e) => {
@@ -35,17 +43,17 @@
 
   // ---------- 학생 로그인 ----------
   window.CloudView.screens.slogin = function (app, go) {
-    app.innerHTML = '<main class="screen"><button class="bk" id="bk">‹ 이전</button><div><h1>학생 로그인</h1><div class="sub">학번과 비밀번호를 넣어 주세요.</div></div>' +
+    app.innerHTML = '<main class="screen"><button class="bk" id="bk">‹ 이전</button><div><h1>로그인</h1><div class="sub">학번(아이디)과 비밀번호를 넣어 주세요.</div></div>' +
       '<form class="card cform" id="f">' + schoolSel() + NO +
       '<label class="lbl" for="fpw">비밀번호</label><input id="fpw" type="password" autocomplete="current-password">' + adoptBox() +
       '<div class="msg" role="alert"></div><button class="big" type="submit">로그인</button></form>' +
       '<button class="big pick" id="join" style="background:#A2F2DC">처음이에요 · 가입하기　›</button>' +
       '<p class="hint" style="margin:0;text-align:center">비밀번호를 잊었으면 교수님께 초기화를 부탁하세요.</p></main>';
-    $('bk').onclick = () => go('start'); $('join').onclick = () => go('sjoin');
+    $('bk').onclick = () => go('start'); $('join').onclick = () => go('sjoin'); idField();
     onSubmit($('f'), '확인 중…', async () => {
-      const s = $('fsc').value, no = $('fno').value.trim(), pw = $('fpw').value;
-      if (!s) return '학교를 골라 주세요.';
-      if (!/^\d{4,12}$/.test(no)) return '학번은 숫자로만 넣어 주세요.';
+      const s = $('fsc').value, no = readId(), pw = $('fpw').value;
+      if (!s) return '학교 또는 일반 이용자를 골라 주세요.';
+      const bi = badId(s, no); if (bi) return bi;
       if (!pw) return '비밀번호를 넣어 주세요.';
       await CL.login(s, no, pw, $('fad') ? $('fad').checked : false);
       remember(s); restart();
@@ -54,23 +62,26 @@
 
   // ---------- 학생 가입 ----------
   window.CloudView.screens.sjoin = function (app, go) {
-    app.innerHTML = '<main class="screen"><button class="bk" id="bk">‹ 로그인</button><div><h1>처음 가입하기</h1><div class="sub">학번이 아이디가 돼요.</div></div>' +
+    app.innerHTML = '<main class="screen"><button class="bk" id="bk">‹ 로그인</button><div><h1>처음 가입하기</h1><div class="sub">학생은 학번이 아이디가 돼요. 대학생이 아니면 ‘일반 이용자’를 고르세요.</div></div>' +
       '<form class="card cform" id="f">' + schoolSel() + NO +
       '<label class="lbl" for="fnm">이름</label><input id="fnm" type="text" maxlength="30" autocomplete="name">' +
       '<label class="lbl" for="fpw">비밀번호 <small class="hint">8자 이상</small></label><input id="fpw" type="password" autocomplete="new-password">' +
       '<label class="lbl" for="fpw2">비밀번호 한 번 더</label><input id="fpw2" type="password" autocomplete="new-password">' +
-      '<label class="lbl" for="fcd">가입 코드 <small class="hint">수업 시간에 안내</small></label><input id="fcd" type="text" autocomplete="off" autocapitalize="none" maxlength="30">' + adoptBox() +
-      '<label class="agree"><input type="checkbox" id="c1"><span>[필수] 개인정보 수집·이용에 동의합니다</span></label>' + terms('필수 동의', CL.cfg.consentBasic) +
-      '<label class="agree"><input type="checkbox" id="c2"><span>[선택] 건강 기록(민감정보)을 서버에 저장하고 담당 교수님이 보는 것에 동의합니다</span></label>' + terms('선택 동의', CL.cfg.consentHealth) +
+      '<label class="lbl" for="fcd">가입 코드 <small class="hint">교수님이 안내</small></label><input id="fcd" type="text" autocomplete="off" autocapitalize="none" maxlength="30">' + adoptBox() +
+      '<label class="agree" id="age" hidden><input type="checkbox" id="c0"><span>[필수] 만 14세 이상입니다</span></label>' +
+      '<label class="agree"><input type="checkbox" id="c1"><span>[필수] 개인정보 수집·이용에 동의합니다</span></label>' + '<div id="t1"></div>' +
+      '<label class="agree"><input type="checkbox" id="c2"><span>[선택] 건강 기록(민감정보)을 서버에 저장하고 담당 교수님이 보는 것에 동의합니다</span></label>' + '<div id="t2"></div>' +
       '<div class="msg" role="alert"></div><button class="big" type="submit">가입하고 시작</button></form></main>';
     $('bk').onclick = () => go('slogin');
+    idField((g) => { $('age').hidden = !g; $('t1').innerHTML = terms('필수 동의', g ? CL.cfg.consentBasicGen : CL.cfg.consentBasic); $('t2').innerHTML = terms('선택 동의', g ? CL.cfg.consentHealthGen : CL.cfg.consentHealth); });
     onSubmit($('f'), '가입하는 중…', async () => {
-      const v = { school: $('fsc').value, no: $('fno').value.trim(), name: $('fnm').value.trim(), pw: $('fpw').value, code: $('fcd').value.trim(), health: $('c2').checked, adopt: $('fad') ? $('fad').checked : false };
-      if (!v.school) return '학교를 골라 주세요.';
-      if (!/^\d{4,12}$/.test(v.no)) return '학번은 숫자로만 넣어 주세요.';
+      const v = { school: $('fsc').value, no: readId(), name: $('fnm').value.trim(), pw: $('fpw').value, code: $('fcd').value.trim(), health: $('c2').checked, adopt: $('fad') ? $('fad').checked : false };
+      if (!v.school) return '학교 또는 일반 이용자를 골라 주세요.';
+      const bi = badId(v.school, v.no); if (bi) return bi;
       if (!v.name) return '이름을 넣어 주세요.';
       const b = badPw(v.pw, $('fpw2').value, v.no); if (b) return b;
       if (!v.code) return '가입 코드를 넣어 주세요.';
+      if (isGen(v.school) && !$('c0').checked) return '만 14세 이상인지 확인해 주세요. 만 14세 미만은 가입할 수 없어요.';
       if (!$('c1').checked) return '필수 동의에 체크해 주세요.';
       await CL.signup(v); remember(v.school); restart();
     });
@@ -109,7 +120,7 @@
       box.innerHTML = '<div class="card"><h2 class="h2">' + esc(s.name) + '</h2><div>' + esc(schoolName(s.school)) + ' · ' + esc(s.no) + '</div>' +
         '<p class="hint" id="sy" style="margin:0">' + (last ? '마지막 저장: ' + new Date(last).toLocaleString('ko-KR') : '아직 서버에 저장하지 않았어요.') + '</p><button class="pill" id="now">지금 저장하기</button></div>' +
         '<div class="card"><h2 class="h2">건강 기록 저장</h2><p style="margin:0">' + (s.health ? '동의함: 체성분·식사·운동·걸음 기록이 계정에 저장되고 담당 교수님이 볼 수 있어요.' : '동의하지 않음: 건강 기록은 이 기기에만 있고 교수님께 보이지 않아요.') + '</p>' +
-        terms('동의', CL.cfg.consentHealth) + '<button class="pill' + (s.health ? '' : ' on') + '" id="hc">' + (s.health ? '동의 취소하고 서버에서 지우기' : '동의하고 저장하기') + '</button>' +
+        terms('동의', isGen(s.school) ? CL.cfg.consentHealthGen : CL.cfg.consentHealth) + '<button class="pill' + (s.health ? '' : ' on') + '" id="hc">' + (s.health ? '동의 취소하고 서버에서 지우기' : '동의하고 저장하기') + '</button>' +
         '<p class="hint" style="margin:0">AI 코치와 나눈 상담 내용은 서버에 저장하지 않아요.</p></div>' +
         '<h2 class="sec">비밀번호 바꾸기</h2>' + pwForm() +
         '<button class="big" id="out" style="background:#fff">로그아웃</button><p class="hint" style="margin:0;text-align:center">학교 컴퓨터처럼 함께 쓰는 기기에서는 꼭 로그아웃하세요.</p>' +
@@ -126,7 +137,7 @@
   // ---------- 교수자: 학생 관리 ----------
   const FKEY = 'esa.cloud.tfilter';
   let list = null, F = null;
-  const lv = (x) => { const L = window.Progress.LEVELS, xp = x && +x.xp || 0; let n = 1; L.forEach((t, i) => { if (xp >= t) n = i + 1; }); return n; };
+  const lv = (x, school) => window.Progress.levelOf(x && +x.xp || 0, school);
   const day = (t) => t ? new Date(t).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' }) : '–';
   const clsKey = (c) => c.slice(0, 4).join('|');
   const clsName = (c) => courseName(c[2]) + (c[3] ? ' ' + c[3] : '');
@@ -180,6 +191,7 @@
   function fill() {
     const t = {}; C.years.forEach((y) => C.semesters.forEach((m) => { t[y + '|' + m] = 1; }));
     inSchool().forEach((s) => s.classes.forEach((c) => { t[c[0] + '|' + c[1]] = 1; }));
+    const g = isGen(F.school); $('s2').hidden = $('s3').hidden = g; if (g) { draw(); return; }
     const ts = Object.keys(t).sort(); if (!t[F.term]) F.term = ts[0];
     $('s2').innerHTML = ts.map((x) => '<option value="' + esc(x) + '">' + esc(x.replace('|', '년 ')) + '</option>').join(''); $('s2').value = F.term;
     const n = {}; let all = 0, none = 0;
@@ -191,16 +203,16 @@
     if (F.cls) $('s3').value = F.cls;
     draw();
   }
-  const shown = () => inSchool().filter((s) => F.q ? (s.name + ' ' + s.no + ' ' + s.nick).toLowerCase().indexOf(F.q.toLowerCase()) >= 0 : F.cls === 'none' ? !s.classes.length : s.classes.some((c) => clsKey(c) === F.cls));
+  const shown = () => inSchool().filter((s) => F.q ? (s.name + ' ' + s.no + ' ' + s.nick).toLowerCase().indexOf(F.q.toLowerCase()) >= 0 : isGen(F.school) ? true : F.cls === 'none' ? !s.classes.length : s.classes.some((c) => clsKey(c) === F.cls));
   function draw() {
     try { localStorage.setItem(FKEY, JSON.stringify({ school: F.school, term: F.term, cls: F.cls })); } catch (e) { /* 무시 */ }
     const a = shown();
-    $('lst').innerHTML = (F.q ? '<div class="hint">이 학교 전체에서 찾은 결과</div>' : '') + (a.map((s) => '<button class="stu" data-id="' + esc(s.id) + '"><span class="f">' + face(s, 46) + '</span><span class="t">' + esc(s.name) + (s.nick ? ' <small style="display:inline">' + esc(s.nick) + '</small>' : '') + '<small>' + esc(s.no) + ' · ' + (s.health ? '건강 기록 동의' : '건강 기록 미동의') + '</small></span><span class="l">Lv.' + lv(s.xp) + '<small>접속 ' + day(s.seen) + '</small></span></button>').join('') || U.empty(F.q ? '찾는 학생이 없어요.' : '아직 이 수업에 가입한 학생이 없어요.'));
+    $('lst').innerHTML = (F.q && !isGen(F.school) ? '<div class="hint">이 학교 전체에서 찾은 결과</div>' : isGen(F.school) ? '<div class="hint">일반 이용자 ' + a.length + '명</div>' : '') + (a.map((s) => '<button class="stu" data-id="' + esc(s.id) + '"><span class="f">' + face(s, 46) + '</span><span class="t">' + esc(s.name) + (s.nick ? ' <small style="display:inline">' + esc(s.nick) + '</small>' : '') + '<small>' + esc(s.no) + ' · ' + (s.health ? '건강 기록 동의' : '건강 기록 미동의') + '</small></span><span class="l">Lv.' + lv(s.xp, s.school) + '<small>접속 ' + day(s.seen) + '</small></span></button>').join('') || U.empty(F.q ? '찾는 사람이 없어요.' : isGen(F.school) ? '아직 가입한 일반 이용자가 없어요.' : '아직 이 수업에 가입한 학생이 없어요.'));
   }
   function roster() {
     const a = shown(); if (!a.length) { U.toast('명단이 비어 있어요'); return; }
-    const head = ['학교', '학번', '이름', '닉네임', '레벨', 'XP', '뱃지 수', '기록한 날 수', '체성분 기록 수', '건강 기록 동의', '가입일', '마지막 접속'];
-    window.CoachExport.xlsx([['명단', [head].concat(a.map((s) => [schoolName(s.school), s.no, s.name, s.nick, lv(s.xp), s.xp && +s.xp.xp || 0, s.xp && s.xp.badges ? Object.keys(s.xp.badges).length : 0, s.health ? s.days : '', s.health ? s.body || 0 : '', s.health ? '동의' : '미동의', String(s.created).slice(0, 10), String(s.seen).slice(0, 10)]))]], '학생명단_' + F.term.replace('|', '_') + '.xlsx');
+    const head = ['학교(소속)', '학번(아이디)', '이름', '닉네임', '레벨', 'XP', '뱃지 수', '기록한 날 수', '체성분 기록 수', '건강 기록 동의', '가입일', '마지막 접속'];
+    window.CoachExport.xlsx([['명단', [head].concat(a.map((s) => [schoolName(s.school), s.no, s.name, s.nick, lv(s.xp, s.school), s.xp && +s.xp.xp || 0, s.xp && s.xp.badges ? Object.keys(s.xp.badges).length : 0, s.health ? s.days : '', s.health ? s.body || 0 : '', s.health ? '동의' : '미동의', String(s.created).slice(0, 10), String(s.seen).slice(0, 10)]))]], (isGen(F.school) ? '일반이용자명단' : '학생명단_' + F.term.replace('|', '_')) + '.xlsx');
   }
 
   // ---------- 교수자: 학생 한 명 ----------
@@ -221,10 +233,10 @@
     });
     const body = arr(R['esa.body.records.v1']).filter((r) => /^\d{4}-\d\d-\d\d$/.test(r.date)).map((r) => { const o = Object.assign({}, r); BODY.forEach((b) => { o[b[0]] = r[b[0]] == null || !isFinite(+r[b[0]]) ? null : +r[b[0]]; }); return o; }).sort((a, b) => a.date.localeCompare(b.date));
     const wk = window.Progress.weekDays().map((d) => window.Progress.dateKey(d)), wmin = D.filter((x) => wk.indexOf(x.d) >= 0).reduce((a, x) => a + x.min, 0);
-    let h = '<div class="card prof"><div class="pic">' + face(s, 130) + '</div><div class="info"><div><span class="tagp">Lv. ' + lv(xp) + '</span></div><div class="nm2">' + esc(s.name) + '</div><div>' + esc(s.no) + '</div><div class="hint">' + esc(schoolName(s.school)) + (s.nick ? ' · ' + esc(s.nick) : '') + '</div></div></div>' +
+    let h = '<div class="card prof"><div class="pic">' + face(s, 130) + '</div><div class="info"><div><span class="tagp">Lv. ' + lv(xp, s.school) + '</span></div><div class="nm2">' + esc(s.name) + '</div><div>' + esc(s.no) + '</div><div class="hint">' + esc(schoolName(s.school)) + (s.nick ? ' · ' + esc(s.nick) : '') + '</div></div></div>' +
       '<div class="card"><h2 class="h2">학습 기록</h2><div class="nums"><div>' + r0(num(xp.xp)) + '<small>XP</small></div><div>' + Object.keys(got).length + '<small>뱃지</small></div><div>' + day(s.seen) + '<small>마지막 접속</small></div></div>' +
       '<div class="hint">' + (window.Progress.BADGES.filter((b) => got[b[0]]).map((b) => esc(b[1])).join(' · ') || '아직 받은 뱃지가 없어요.') + '</div>' +
-      '<div class="hint">수업: ' + (s.classes.map((c) => esc(c[0] + '년 ' + c[1] + ' ' + clsName(c))).join(', ') || '아직 고르지 않음') + '</div></div>';
+      (isGen(s.school) ? '' : '<div class="hint">수업: ' + (s.classes.map((c) => esc(c[0] + '년 ' + c[1] + ' ' + clsName(c))).join(', ') || '아직 고르지 않음') + '</div>') + '</div>';
     if (!s.health) h += '<div class="card"><h2 class="h2">건강 기록</h2><p style="margin:0">이 학생은 건강 기록 저장에 동의하지 않아 볼 수 있는 기록이 없어요.</p></div>';
     else {
       h += '<div class="card"><h2 class="h2">운동 · 식사 · 걸음</h2>' + (D.length ? '<div class="nums"><div>' + r0(wmin) + '분<small>이번 주 운동</small></div><div>' + D.length + '일<small>기록한 날</small></div><div>' + (D[0].d.slice(5)) + '<small>마지막 기록</small></div></div>' +
@@ -236,7 +248,7 @@
     h += '<button class="pill" id="dx">이 학생 기록 엑셀로 받기</button><div class="card"><h2 class="h2">계정 관리</h2><div id="tmp" aria-live="polite"></div><button class="pill" id="rp">비밀번호 초기화</button><button class="pill danger" id="del">계정과 기록 삭제</button></div>';
     box.innerHTML = h;
     $('dx').onclick = () => {
-      const sh = [['학생', [['학교', schoolName(s.school)], ['학번', s.no], ['이름', s.name], ['레벨', lv(xp)], ['XP', num(xp.xp)], ['뱃지', window.Progress.BADGES.filter((b) => got[b[0]]).map((b) => b[1]).join(', ')], ['건강 기록 동의', s.health ? '동의' : '미동의']]]];
+      const sh = [['학생', [['학교', schoolName(s.school)], ['학번', s.no], ['이름', s.name], ['레벨', lv(xp, s.school)], ['XP', num(xp.xp)], ['뱃지', window.Progress.BADGES.filter((b) => got[b[0]]).map((b) => b[1]).join(', ')], ['건강 기록 동의', s.health ? '동의' : '미동의']]]];
       if (s.health) {
         const o = D.slice().reverse();
         sh.push(['일별', [['날짜', '운동(분)', '섭취(kcal)', '걸음']].concat(o.map((x) => [x.d, x.min, x.f.length ? Math.round(x.kcal) : '', x.steps == null ? '' : x.steps]))]);
