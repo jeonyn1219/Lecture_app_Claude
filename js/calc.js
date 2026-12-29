@@ -21,6 +21,8 @@
     epley: 'Epley B. Poundage chart. Boyd Epley Workout. Lincoln, NE: Body Enterprises; 1985.',
     brzycki: 'Brzycki M. Strength testing—predicting a one-rep max from reps-to-fatigue. J Phys Educ Recreat Dance 1993;64(1):88-90.',
     compendium: 'Herrmann SD, et al. 2024 Adult Compendium of Physical Activities. J Sport Health Sci 2024;13(1):6-12. doi:10.1016/j.jshs.2023.10.010',
+    tl2011: 'Tudor-Locke C, et al. How many steps/day are enough? for adults. Int J Behav Nutr Phys Act 2011;8:79. doi:10.1186/1479-5868-8-79',
+    tl2019: 'Tudor-Locke C, et al. Walking cadence (steps/min) and intensity in 21–40 year olds: CADENCE-adults. Int J Behav Nutr Phys Act 2019;16:8. doi:10.1186/s12966-019-0769-6',
     mfds: '식품의약품안전처. 전국통합식품영양성분정보(음식) 표준데이터. 공공데이터포털(data.go.kr/data/15100070).'
   };
   window.CALC_REF = REF;
@@ -238,9 +240,54 @@
   }
 
   // 오늘 목록 저장(운동·식단)
-  const listKey = (k) => 'esa.' + k + '.' + new Date().toISOString().slice(0, 10);
+  // 휴대폰 시간 기준 날짜 (예전 UTC 기준은 한국 오전 9시 전에 하루가 어긋났음)
+  const listKey = (k) => { const d = new Date(); return 'esa.' + k + '.' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const PG = () => window.Progress || { award() {}, afterExercise() {} };
+
   const loadList = (k) => { try { return JSON.parse(localStorage.getItem(listKey(k)) || '[]'); } catch (e) { return []; } };
   const saveList = (k, l) => { try { localStorage.setItem(listKey(k), JSON.stringify(l)); } catch (e) { /* 무시 */ } };
+
+  // ---------- 걸음 수 기록 ----------
+  function steps(root) {
+    const GOAL = 7000;
+    const key = () => listKey('steps');
+    const load = () => { const n = parseInt(localStorage.getItem(key()) || '', 10); return isFinite(n) ? n : ''; };
+    root.innerHTML = '<div class="card"><label class="field"><span>오늘 걸음 수</span><span class="inp"><input id="st" type="number" inputmode="numeric" min="0" max="100000" step="1" value="' + load() + '"><em>보</em></span></label>' +
+      '<p class="hint" style="margin:0">휴대폰 건강 앱(삼성 헬스, 아이폰 건강 등)에서 오늘 걸음 수를 확인해 그대로 적어 주세요.</p>' +
+      '<button type="button" class="pill on" data-save="1">오늘 걸음 수 저장</button></div>' +
+      '<div id="sr"></div><div id="sweek"></div>' +
+      '<div class="card formula"><b>걸음 수 해석 기준</b>' +
+      '<p class="hint">성인이 평지를 <b>분당 100보 이상</b>으로 걸으면 대체로 중강도(약 3 METs), <b>분당 130보 이상</b>이면 고강도(약 6 METs)에 해당합니다(21–40세 대상 연구). 따라서 평소 걸음에 더해 <b>분당 100보로 30분, 약 3,000보</b>를 걸으면 하루 30분 중강도 걷기에 가깝습니다.</p>' +
+      '<p class="hint">하루 약 <b>7,000–8,000보</b>는 중강도 신체활동 권고량을 채우는 사람들의 걸음 수와 대체로 비슷합니다. 다만 걸음 수에는 천천히 걸은 걸음도 섞여 있으므로, 걸음 수만으로 운동 강도와 시간을 정확히 알 수는 없습니다.</p></div>' +
+      refBox(['tl2019', 'tl2011']);
+    const $ = (s) => root.querySelector(s);
+    const draw = () => {
+      const n = load();
+      if (n === '') { $('#sr').innerHTML = U.empty('걸음 수를 넣고 저장해 주세요.'); }
+      else {
+        const pct = Math.min(100, Math.round(n / GOAL * 100));
+        $('#sr').innerHTML = '<div class="card result"><div class="big-num">' + n.toLocaleString() + '<small> 보</small></div>' +
+          '<div class="xp"><i style="width:' + pct + '%"></i></div>' +
+          '<p class="hint" style="margin:0">' + (n >= GOAL ? '오늘 목표 ' + GOAL.toLocaleString() + '보를 넘겼어요!' : '목표 ' + GOAL.toLocaleString() + '보까지 ' + (GOAL - n).toLocaleString() + '보 남았어요.') + '</p></div>';
+      }
+      // 최근 7일
+      const days = [];
+      for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); const k = 'esa.steps.' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); days.push([d, parseInt(localStorage.getItem(k) || '0', 10) || 0]); }
+      const mx = Math.max(GOAL, ...days.map((x) => x[1]));
+      $('#sweek').innerHTML = '<div class="card"><b>최근 7일</b><div class="sbars">' + days.map(([d, v]) =>
+        '<div><i style="height:' + Math.round(v / mx * 100) + '%;background:' + (v >= GOAL ? 'var(--mint)' : '#C9CDE6') + '"></i><span>' + ['일', '월', '화', '수', '목', '금', '토'][d.getDay()] + '</span></div>').join('') +
+        '<b class="sgoal" style="bottom:' + Math.round(GOAL / mx * 100) + '%"></b></div><p class="hint" style="margin:0">점선: 목표 ' + GOAL.toLocaleString() + '보</p></div>';
+    };
+    root.addEventListener('click', (e) => {
+      if (!e.target.closest('[data-save]')) return;
+      const n = Math.round(num($('#st').value));
+      if (!(n >= 0 && n <= 100000)) { U.toast('0–100,000 사이로 넣어 주세요'); return; }
+      try { localStorage.setItem(key(), String(n)); } catch (err) { /* 무시 */ }
+      draw(); U.toast('저장했어요');
+      if (n >= GOAL) PG().award('steps');
+    });
+    draw();
+  }
 
   // ---------- 5. 운동 칼로리 (METs) ----------
   function exercise(root) {
@@ -295,7 +342,7 @@
       if (it && it.classList.contains('item')) { pick = EX.find((x) => x[0] === it.dataset.code); drawSel(); $('#sel').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
       if (e.target.closest('[data-add]') && pick) {
         const w = val(root, 'w'), m = num($('#min').value);
-        if (w > 0 && m > 0) { today.push({ name: pick[3], min: m, kcal: pick[1] * 3.5 * w / 200 * m }); saveList('exlog', today); drawToday(); U.toast('추가했어요'); }
+        if (w > 0 && m > 0) { today.push({ name: pick[3], min: m, kcal: pick[1] * 3.5 * w / 200 * m }); saveList('exlog', today); drawToday(); U.toast('추가했어요'); PG().afterExercise(); }
         return;
       }
       const d = e.target.closest('[data-del]');
@@ -361,7 +408,7 @@
       if (it && it.classList.contains('item')) { pick = FD[+it.dataset.fi]; drawSel(); $('#sel').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
       if (e.target.closest('[data-add]') && pick) {
         const g = num($('#g').value);
-        if (g > 0) { today.push({ name: pick[0], g: g, u: unit(pick), kcal: pick[2] * g / 100 }); saveList('foodlog', today); drawToday(); U.toast('추가했어요'); }
+        if (g > 0) { today.push({ name: pick[0], g: g, u: unit(pick), kcal: pick[2] * g / 100 }); saveList('foodlog', today); drawToday(); U.toast('추가했어요'); PG().award('food'); }
         return;
       }
       const fc = e.target.closest('[data-fcat]');
@@ -380,6 +427,7 @@
     { id: 'hrmax', name: '최대·목표심박수', desc: 'Tanaka·220−나이 비교', icon: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z', bg: '#FFE1DA', run: hrmax },
     { id: 'hrr', name: '여유심박수(HRR)', desc: 'Karvonen 방법 목표심박수', icon: 'M3 12h4l2-5 4 10 2-5h6', bg: '#FFE6F2', run: hrr },
     { id: 'orm', name: '1RM 추정', desc: 'Epley·Brzycki 공식', icon: 'M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12', bg: '#E5E0FF', run: orm },
+    { id: 'steps', name: '걸음 수 기록', desc: '건강 앱 걸음 수 · 하루 7천 보 목표', icon: 'M8 18c-2 0-3-2-3-5s1-6 3-6 3 3 3 6-1 5-3 5zM16 21c-2 0-3-2-3-4s1-5 3-5 3 3 3 5-1 4-3 4z', bg: '#FFF1C7', run: steps },
     { id: 'exercise', name: '운동 칼로리', desc: (window.EXERCISES || []).length + '가지 활동 · METs 검색', icon: 'M13 4a2 2 0 1 1-4 0a2 2 0 1 1 4 0M7 21l3-7 3 3v5M10 14l1-5 4 3 3-1M6 10l3-2', bg: '#D9F6EE', run: exercise },
     { id: 'food', name: '식이 칼로리', desc: '음식 1만 7천여 가지 검색 · 식단 합계', icon: 'M7 3v8a2 2 0 0 0 4 0V3M9 11v10M17 3c-2 0-3 3-3 6s1 4 3 4v8', bg: '#DCEBFF', run: food }
   ];
@@ -389,7 +437,7 @@
     title: '계산기 공방',
     render: function (root, sub) {
       const c = CALCS.find((x) => x.id === sub);
-      if (c) { U.subHeader(c.name, '#/calc'); const box = U.body(); c.run(box); return; }
+      if (c) { U.subHeader(c.name, '#/calc'); const box = U.body(); c.run(box); PG().award('calc', c.id); return; }
       U.subHeader('계산기 공방', '#/home');
       const box = U.body();
       box.innerHTML = '<p class="hint" style="margin:0">값을 넣으면 결과가 바로 바뀌어요. 공식과 계산 과정, 근거 문헌을 함께 보여 줍니다.</p><div class="grid2">' +

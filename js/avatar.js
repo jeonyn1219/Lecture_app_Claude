@@ -25,6 +25,7 @@
     const fs = ini.length === 1 ? 26 : 19;
     const blush = o.blush !== false;
     const female = (o.gender || 'm') === 'f';
+    const gear = o.gear || {}; // 레벨 소품: hband(운동 헤어밴드) · shoes(운동화) · watch(스마트워치) · medal(메달)
     const S = 'stroke="' + INK + '" stroke-width="4"';
     const fx = art === 'pixel' ? 'url(#px' + n + ')' : art === '3d' ? 'url(#d3' + n + ')' : 'none';
     const w = size, h = Math.round(size * 1.2);
@@ -54,16 +55,26 @@
 
     // 다리·신발
     p.push('<rect x="72" y="194" width="22" height="30" rx="10" fill="#3B3F66" ' + S + '/><rect x="106" y="194" width="22" height="30" rx="10" fill="#3B3F66" ' + S + '/>');
-    p.push('<ellipse cx="80" cy="224" rx="16" ry="8" fill="#fff" ' + S + '/><ellipse cx="120" cy="224" rx="16" ry="8" fill="#fff" ' + S + '/>');
+    if (gear.shoes) {
+      // 운동화: 빨간 갑피 + 흰 밑창 + 줄무늬
+      [80, 120].forEach((x) => p.push('<path d="M' + (x - 17) + ' 226 C' + (x - 17) + ' 212 ' + (x + 6) + ' 212 ' + (x + 17) + ' 222 L' + (x + 17) + ' 227 Z" fill="#FF6F59" ' + S + ' stroke-linejoin="round"/>' +
+        '<rect x="' + (x - 19) + '" y="225" width="38" height="7" rx="3.5" fill="#fff" ' + S.replace('4"', '3"') + '/>' +
+        '<path d="M' + (x - 6) + ' 216 l6 6 M' + (x + 1) + ' 215 l6 6" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>'));
+    } else p.push('<ellipse cx="80" cy="224" rx="16" ry="8" fill="#fff" ' + S + '/><ellipse cx="120" cy="224" rx="16" ry="8" fill="#fff" ' + S + '/>');
     // 팔
     p.push('<ellipse cx="56" cy="166" rx="13" ry="20" fill="' + CREAM + '" ' + S + ' transform="rotate(25 56 166)"/><circle cx="47" cy="185" r="9" fill="' + skin + '" ' + S + '/>');
-    p.push('<ellipse cx="144" cy="158" rx="13" ry="20" fill="' + CREAM + '" ' + S + ' transform="rotate(-40 144 158)"/><circle cx="158" cy="143" r="9" fill="' + skin + '" ' + S + '/>');
+    p.push('<ellipse cx="144" cy="166" rx="13" ry="20" fill="' + CREAM + '" ' + S + ' transform="rotate(-25 144 166)"/><circle cx="153" cy="185" r="9" fill="' + skin + '" ' + S + '/>');
+    // 소품(손목): 왼손목 스마트워치
     // 과잠
     p.push('<rect x="60" y="138" width="80" height="66" rx="26" fill="' + jacket + '" ' + S + '/>');
     p.push('<rect x="64" y="190" width="72" height="9" rx="4" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="2.5"/><line x1="66" y1="194.5" x2="134" y2="194.5" stroke="' + jacket + '" stroke-width="2.5"/>');
     p.push('<path d="M82 139 L100 158 L118 139" fill="none" stroke="' + INK + '" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><path d="M82 139 L100 158 L118 139" fill="none" stroke="' + CREAM + '" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>');
     p.push('<line x1="100" y1="160" x2="100" y2="189" stroke="' + INK + '" stroke-width="2.5"/><circle cx="100" cy="168" r="2.2" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="1.5"/><circle cx="100" cy="180" r="2.2" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="1.5"/>');
     p.push('<text x="121" y="182" text-anchor="middle" font-family="Jua, sans-serif" font-size="' + fs + '" fill="#fff" stroke="' + INK + '" stroke-width="3" paint-order="stroke" stroke-linejoin="round">' + ini + '</text>');
+    if (gear.watch) p.push('<g transform="translate(3 -2)"><rect x="40" y="171" width="18" height="9" rx="3" fill="#23264A" transform="rotate(25 49 175)"/><rect x="43" y="168" width="13" height="14" rx="4" fill="#2EC4A0" stroke="#23264A" stroke-width="3" transform="rotate(25 49 175)"/><path d="M46 175 h2 l1.5 -3 2 5 1.5 -2 h1" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" transform="rotate(25 49 175)"/></g>');
+    // 소품(가슴): 금메달
+    if (gear.medal) p.push('<path d="M86 140 L97 170 M114 140 L103 170" stroke="#FF6F59" stroke-width="7" stroke-linecap="round"/>' +
+      '<circle cx="100" cy="176" r="12" fill="#FFC93C" ' + S.replace('4"', '3.5"') + '/><path d="M100 169 l2 4.5 5 .6 -3.7 3.4 1 5 -4.3 -2.5 -4.3 2.5 1 -5 -3.7 -3.4 5 -.6z" fill="#fff"/>');
     // 얼굴
     p.push('<circle cx="100" cy="88" r="58" fill="' + skin + '" ' + S + '/>');
     // 앞머리
@@ -73,6 +84,9 @@
     // 액세서리(머리)
     if (acc === 'band') p.push('<path d="M42 70 C70 50 130 50 158 70 L156 82 C128 64 72 64 44 82 Z" fill="' + jacket + '" ' + S + ' stroke-linejoin="round"/>');
     if (acc === 'cap') p.push('<path d="M40 78 C40 14 160 14 160 78 Z" fill="' + jacket + '" ' + S + ' stroke-linejoin="round"/><ellipse cx="100" cy="78" rx="66" ry="9" fill="' + jacket + '" ' + S + '/><circle cx="100" cy="24" r="5" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="3"/>');
+    // 소품(머리): 운동 헤어밴드 (과잠과 같은 학교 색 + 흰 줄)
+    if (gear.hband) p.push('<path d="M41 72 C70 50 130 50 159 72 L157 86 C128 66 72 66 43 86 Z" fill="' + jacket + '" ' + S + ' stroke-linejoin="round"/>' +
+      '<path d="M44 78 C72 58 128 58 156 78" fill="none" stroke="' + CREAM + '" stroke-width="3"/>');
     // 눈
     if (eyes === 'round') p.push('<ellipse cx="78" cy="98" rx="7" ry="9" fill="' + INK + '"/><ellipse cx="122" cy="98" rx="7" ry="9" fill="' + INK + '"/><circle cx="80" cy="95" r="2.6" fill="#fff"/><circle cx="124" cy="95" r="2.6" fill="#fff"/>');
     if (eyes === 'happy') p.push('<path d="M70 100 Q78 89 86 100" fill="none" ' + S + ' stroke-linecap="round"/><path d="M114 100 Q122 89 130 100" fill="none" ' + S + ' stroke-linecap="round"/>');

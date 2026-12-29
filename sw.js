@@ -1,7 +1,7 @@
 /* 서비스 워커 (글자 인식 프로그램 lib/ 폴더는 처음 쓸 때만 내려받아 저장합니다): 앱 파일을 기기에 저장해 두어 인터넷이 없어도 열리게 합니다.
    - 인터넷이 되면 항상 최신 파일을 받아 쓰고, 안 되면 저장본을 씁니다.
    - 앱을 고칠 때 아래 VERSION 숫자도 함께 올려 주세요 (예: v0.1.1). */
-const VERSION = 'v0.2.4';
+const VERSION = 'v0.2.6';
 const CACHE = 'esa-' + VERSION;
 const FILES = [
   './',
@@ -12,13 +12,18 @@ const FILES = [
   './js/avatar.js',
   './js/ui.js',
   './js/data/exercises.js',
+  './js/progress.js',
   './js/calc.js',
   './js/body-criteria.js',
   './js/body.js',
   './js/app.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './icons/apple-touch-icon.png'
+  './icons/apple-touch-icon.png',
+  './icons/schools/gdu.png',
+  './icons/schools/ku.png',
+  './icons/schools/nsu.png',
+  './icons/schools/hsu.png'
 ];
 
 self.addEventListener('install', (e) => {
@@ -50,8 +55,9 @@ self.addEventListener('fetch', (e) => {
   if (url.origin !== self.location.origin) return;
 
   // 앱 파일: 인터넷 먼저(받으면 저장본도 갱신), 안 되면 저장본
+  // cache:'no-cache' = 브라우저의 임시 저장(최대 10분)을 건너뛰고 서버에 새 파일이 있는지 매번 확인
   e.respondWith(
-    fetch(req)
+    fetch(req, { cache: 'no-cache' })
       .then((res) => {
         if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
         return res;

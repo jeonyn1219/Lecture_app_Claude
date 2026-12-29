@@ -8,6 +8,9 @@
   const KEY = 'esa.profile.v1';
   const ORDER = ['school', 'term', 'course', 'avatar', 'home'];
   const HEX = /^#[0-9A-Fa-f]{6}$/;
+  // 레벨 소품: [키, 이름, 열리는 레벨]. 열리면 자동 착용
+  const GEAR = [['hband', '헤어밴드', 2], ['shoes', '운동화', 3], ['watch', '스마트워치', 4], ['medal', '메달', 5]];
+  const curLevel = () => (window.Progress ? window.Progress.info().level : 1);
 
   const DEFAULT_AVATAR = {
     gender: 'f', skin: '#FFD9B8', hair: '#3A2E2A', hairStyle: 'bob',
@@ -23,7 +26,7 @@
     return null;
   }
   function save() {
-    const p = { role: st.role, tpv: st.tpv, school: st.school, year: st.year, sem: st.sem, course: st.course, name: st.name, avatar: st.avatar, done: st.done };
+    const p = { role: st.preview ? 'teacher' : st.role, tpv: st.tpv, school: st.school, year: st.year, sem: st.sem, course: st.course, name: st.name, avatar: st.avatar, done: st.done };
     try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (e) { /* 저장 공간 없음 */ }
   }
   function cleanAvatar(a) {
@@ -32,13 +35,15 @@
     const ok = (v, list) => list.some((x) => x[0] === v);
     if (!ok(o.gender, A.genders)) o.gender = DEFAULT_AVATAR.gender;
     if (!HEX.test(o.skin)) o.skin = DEFAULT_AVATAR.skin;
-    if (!HEX.test(o.hair)) o.hair = DEFAULT_AVATAR.hair;
+    if (!HEX.test(o.hair) || !ok(o.hair, A.hairColors)) o.hair = DEFAULT_AVATAR.hair;
     if (!ok(o.hairStyle, A.hairStyles[o.gender])) o.hairStyle = A.hairStyles[o.gender][0][0];
     if (!ok(o.eyes, A.eyes)) o.eyes = DEFAULT_AVATAR.eyes;
     if (!ok(o.mouth, A.mouths)) o.mouth = DEFAULT_AVATAR.mouth;
     if (!ok(o.acc, A.accs)) o.acc = DEFAULT_AVATAR.acc;
     if (!ok(o.art, A.arts)) o.art = DEFAULT_AVATAR.art;
     o.blush = o.blush !== false;
+    // 그림체·액세서리는 모두 통일 (사용자 결정), 레벨 소품은 레벨에 따라 자동 착용
+    o.art = '2d'; o.acc = 'none'; o.gear = {};
     return o;
   }
 
@@ -88,7 +93,9 @@
   const icon = (d, stroke, fill) => '<svg width="24" height="24" viewBox="0 0 24 24" fill="' + (fill || 'none') + '" stroke="' + (stroke || '#23264A') + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>';
   function avatarOpts() {
     const s = school();
-    return Object.assign({}, st.avatar, { jacket: s ? s.color : '#0E6B3A', initials: s ? s.ini : 'K' });
+    const lv = curLevel(), gear = {};
+    GEAR.forEach(([k, , need]) => { if (lv >= need && st.avatar.gear[k] !== false) gear[k] = true; });
+    return Object.assign({}, st.avatar, { gear: gear, jacket: s ? s.color : '#0E6B3A', initials: s ? s.ini : 'K' });
   }
   function canNext() {
     return (st.screen === 'school' && !!school()) || st.screen === 'term' || (st.screen === 'course' && !!course()) || st.screen === 'avatar';
@@ -109,6 +116,12 @@
   }
 
   // ---------- 화면 그리기 ----------
+  // 학교 로고 (학교를 고른 뒤 화면 왼쪽 위)
+  function logoBox() {
+    const s = school();
+    return s && s.logo ? '<div class="slogo"><img src="' + esc(s.logo) + '" alt="' + esc(s.name) + '"></div>' : '';
+  }
+
   function topbar() {
     const idx = ORDER.indexOf(st.screen);
     let h = '<div class="topbar">';
@@ -159,6 +172,7 @@
     }).join('') + '</div>';
     if (pv && pv.note) h += '<div class="note">' + esc(pv.note) + '</div>';
     h += installCard();
+    h += '<button class="big" data-act="spv" style="background:#fff">학생 화면 그대로 보기</button>';
     h += '<button class="linkbtn" data-act="student" style="align-self:center">교수자 로그아웃</button>';
     h += '<div class="foot">v' + C.version + ' · 교수자 미리보기</div></main>';
     return h;
@@ -167,7 +181,7 @@
   function vTerm() {
     const s = school();
     return topbar() + '<main class="screen">' +
-      '<div><h1>몇 학기 수업인가요?</h1><div class="sub">' + esc(s ? s.name : '') + '</div></div>' +
+      logoBox() + '<div><h1>몇 학기 수업인가요?</h1></div>' +
       '<div><div class="lbl" style="margin-bottom:8px">년도</div><div class="row">' +
       C.years.map((y) => '<button class="pill' + (st.year === y ? ' on' : '') + '" style="flex:1" data-act="year" data-v="' + y + '" aria-pressed="' + (st.year === y) + '">' + y + '년</button>').join('') +
       '</div></div>' +
@@ -180,7 +194,7 @@
   function vCourse() {
     const s = school();
     return topbar() + '<main class="screen" style="gap:12px">' +
-      '<div><h1>어떤 수업인가요?</h1><div class="sub">' + esc(s ? s.name : '') + ' · ' + esc(st.year + '년 ' + st.sem) + '</div></div>' +
+      logoBox() + '<div><h1>어떤 수업인가요?</h1><div class="sub">' + esc(st.year + '년 ' + st.sem) + '</div></div>' +
       C.courses.map((c) =>
         '<button class="course' + (st.course === c.id ? ' on' : '') + '" data-act="course" data-v="' + c.id + '" aria-pressed="' + (st.course === c.id) + '">' +
         '<span class="n">' + esc(c.name) + '</span><span class="c">' + c.mods.map((k) => esc(C.modules[k].name)).join(' · ') + '</span></button>'
@@ -204,23 +218,18 @@
     let panel = '';
     if (st.tab === 'basic') {
       panel = '<div class="row"><label class="lbl" for="nick">닉네임</label><input id="nick" type="text" maxlength="10" autocomplete="off" placeholder="10자 이내" value="' + esc(st.name) + '"></div>' +
-        optRow('성별', 'gender', A.genders) + optRow('피부', 'skin', A.skins, true) + optRow('그림체', 'art', A.arts);
+        optRow('성별', 'gender', A.genders) + optRow('피부', 'skin', A.skins, true);
     } else if (st.tab === 'face') {
       panel = optRow('눈', 'eyes', A.eyes) + optRow('입', 'mouth', A.mouths) +
         '<div class="row"><div class="lbl">볼터치</div><button class="pill' + (a.blush ? ' on' : '') + '" data-act="blush" aria-pressed="' + a.blush + '">' + (a.blush ? '켜짐' : '꺼짐') + '</button></div>';
     } else if (st.tab === 'hair') {
       panel = optRow('스타일', 'hairStyle', A.hairStyles[a.gender]) + optRow('색', 'hair', A.hairColors, true);
-    } else {
-      panel = '<div class="lbl">액세서리</div><div class="tabs">' +
-        A.accs.map(([v, l]) => '<button class="pill' + (a.acc === v ? ' on' : '') + '" aria-pressed="' + (a.acc === v) + '" data-act="av" data-k="acc" data-v="' + v + '">' + esc(l) + '</button>').join('') + '</div>' +
-        '<div class="hint">과잠은 선택한 학교 색과 이니셜로 자동으로 입혀져요. 모자·헤어밴드도 학교 색을 따릅니다.</div>';
     }
-    const tabs = [['basic', '기본'], ['face', '얼굴'], ['hair', '헤어'], ['fashion', '패션']];
+    const tabs = [['basic', '기본'], ['face', '얼굴'], ['hair', '헤어']];
     return topbar() + '<main class="screen" style="gap:12px;padding-top:14px">' +
-      '<h1 style="font-size:26px">나의 캐릭터 꾸미기</h1>' +
+      logoBox() + '<h1 style="font-size:26px">나의 캐릭터 꾸미기</h1>' +
       '<div class="stage"><div class="ground"></div>' +
       '<div class="tag name" id="nameTag">' + esc(st.name || '이름을 지어주세요') + '</div>' +
-      '<div class="tag jk" style="background:' + o.jacket + '">' + esc(o.initials) + ' 과잠</div>' +
       '<div class="fig">' + Avatar.svg(o, 170) + '</div></div>' +
       '<div class="tabs" role="tablist" aria-label="꾸미기 항목">' +
       tabs.map(([v, l]) => '<button role="tab" class="pill' + (st.tab === v ? ' on' : '') + '" aria-selected="' + (st.tab === v) + '" data-act="tab" data-v="' + v + '">' + l + '</button>').join('') + '</div>' +
@@ -233,18 +242,23 @@
     const s = school(), c = course();
     const o = avatarOpts();
     const mods = c ? c.mods : [];
+    const pi = window.Progress ? window.Progress.info() : { level: 1, xp: 0, next: 100, pct: 0, badges: {} };
     let h = '<main class="screen" style="gap:12px;padding-top:16px">';
+    h += logoBox();
     h += '<button class="chip" data-act="restart" style="background:' + o.jacket + '" aria-label="학교·학기·수업 바꾸기">' +
       esc((s ? s.short : '') + ' · ' + st.year + '-' + st.sem + ' · ' + (c ? c.name : '')) +
       '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>';
     h += '<div class="me"><div class="pic">' + Avatar.svg(o, 86) + '</div><div class="info">' +
       '<div class="j" style="font-size:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(st.name || '이름을 지어주세요') + '</div>' +
-      '<div class="hint">Lv.1 · XP 0/100</div><div class="xp"><i></i></div>' +
-      '<div class="j hint">첫 퀘스트를 깨고 뱃지를 모아요</div></div></div>';
+      '<div class="hint">Lv.' + pi.level + ' · ' + (pi.next ? pi.xp + '/' + pi.next + ' XP' : pi.xp + ' XP · 최고 레벨') + '</div><div class="xp"><i style="width:' + pi.pct + '%"></i></div>' +
+      '<a class="j hint" href="#/badges" style="color:inherit">뱃지 ' + Object.keys(pi.badges).length + '개 · 레벨·뱃지 보기</a></div></div>';
 
     if (mods.includes('habit')) {
-      h += '<div class="dark"><div class="j" style="display:flex;justify-content:space-between;font-size:15px"><span>이번 주 운동 실천</span><span style="color:#FFC93C">0 / ' + C.weeklyGoalMin + '분</span></div>' +
-        '<div class="week">' + ['월', '화', '수', '목', '금', '토', '일'].map((d) => '<span>' + d + '</span>').join('') + '</div>' +
+      const P = window.Progress;
+      const wkDays = P ? P.weekDays().map((d) => P.dayMinutes(d)) : [0, 0, 0, 0, 0, 0, 0];
+      const wkMin = wkDays.reduce((a, b) => a + b, 0);
+      h += '<div class="dark"><div class="j" style="display:flex;justify-content:space-between;font-size:15px"><span>이번 주 운동 실천</span><span style="color:#FFC93C">' + wkMin + ' / ' + C.weeklyGoalMin + '분</span></div>' +
+        '<div class="week">' + ['월', '화', '수', '목', '금', '토', '일'].map((d, i) => '<span' + (wkDays[i] ? ' class="on" title="' + wkDays[i] + '분"' : '') + '>' + d + '</span>').join('') + '</div>' +
         '<div style="font-size:12px;color:#D6D9F2">목표: 주 150분 이상 중강도 신체활동 (WHO, 2020)</div></div>';
     } else if (c && c.quest) {
       h += '<div class="dark quest"><div class="ic2">' + icon('M4 21V4h11l-1.5 4L15 12H4', '#23264A') + '</div>' +
@@ -264,7 +278,7 @@
     h += '<nav class="bottom" aria-label="하단 메뉴">' +
       '<button class="on" data-act="nav-home" aria-current="page">' + icon('M3 11l9-7 9 7v9H3z', '#23264A', '#FFC93C') + '홈</button>' +
       '<button data-act="soon" data-v="퀴즈">' + icon('M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z', '#5A5F8C') + '퀴즈</button>' +
-      '<button data-act="soon" data-v="뱃지">' + icon('M8 3l2 6M16 3l-2 6M18 15a6 6 0 1 1-12 0a6 6 0 1 1 12 0', '#5A5F8C') + '뱃지</button>' +
+      '<button data-act="badges">' + icon('M8 3l2 6M16 3l-2 6M18 15a6 6 0 1 1-12 0a6 6 0 1 1 12 0', '#5A5F8C') + '뱃지</button>' +
       '<button data-act="edit">' + icon('M16 8a4 4 0 1 1-8 0a4 4 0 1 1 8 0M4 21a8 8 0 0 1 16 0', '#5A5F8C') + '내 캐릭터</button>' +
       '</nav>';
     return h;
@@ -303,7 +317,7 @@
       return;
     }
     const v = { school: vSchool, term: vTerm, course: vCourse, avatar: vAvatar, home: vHome, tlogin: vTlogin }[st.screen];
-    app.innerHTML = v();
+    app.innerHTML = (st.preview ? '<div class="pvbar"><span>학생 화면 미리보기 중</span><button data-act="tret">교수자 화면으로</button></div>' : '') + v();
     const tf = document.getElementById('tform');
     if (tf) {
       document.getElementById('tpw').focus();
@@ -364,6 +378,8 @@
       case 'blush': st.avatar.blush = !st.avatar.blush; save(); render(); break;
       case 'restart': go('school'); break;
       case 'tlogin': go('tlogin'); break;
+      case 'spv': st.preview = true; st.role = 'student'; location.hash = ''; go(st.done && st.school && st.course ? 'home' : 'school'); break;
+      case 'tret': st.preview = false; st.role = 'teacher'; save(); location.hash = ''; go('home'); break;
       case 'tback': go('school'); break;
       case 'student': st.role = 'student'; try { localStorage.removeItem(TKEY); } catch (e) { /* 무시 */ } save(); location.hash = ''; go(st.done && st.school && st.course ? 'home' : 'school'); break;
       case 'tpv': st.tpv = v || null; save(); render(); break;
@@ -376,6 +392,7 @@
         break;
       }
       case 'soon': toast(v + ' 화면은 다음 버전에서 열려요'); break;
+      case 'badges': location.hash = '#/badges'; break;
       case 'install':
         if (deferredPrompt) {
           deferredPrompt.prompt();
@@ -386,6 +403,8 @@
   });
 
   window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
+  // 레벨업 팝업이 캐릭터 그림을 그릴 때 사용
+  window.App = { avatarOpts: avatarOpts, refresh: () => { if (route().name === 'home' || route().name === 'badges') render(); } };
   render();
 
   // ---------- 오프라인 지원(서비스 워커) ----------

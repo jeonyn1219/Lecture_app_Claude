@@ -417,6 +417,7 @@
         const bad = Object.keys(r).filter((k) => FMAP[k] && (r[k] < FMAP[k][3] || r[k] > FMAP[k][4]));
         if (bad.length) { U.toast(FMAP[bad[0]][1] + ' 값을 확인해 주세요'); return; }
         recs.push(r); saveRecs(recs); showId = r.id;
+        if (window.Progress) window.Progress.award('body');
         $('#form').hidden = true; $('#ocrStat').textContent = '저장했어요.';
         showResult(); showHistory(); $('#result').scrollIntoView({ behavior: 'smooth' });
       }
