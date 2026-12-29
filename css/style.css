@@ -285,3 +285,81 @@ a.tile { text-decoration: none; color: var(--ink); }
 .hrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .hrow .slogo, .hrow .chip { align-self: center; }
 .hrow .slogo { padding: 6px 8px; }
+
+/* v0.3.0 건강 코칭 센터 */
+.ctabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; background: #fff; border: 3px solid var(--ink); border-radius: 18px; padding: 4px; }
+.ctabs a { text-align: center; text-decoration: none; color: var(--ink); font-size: 15px; padding: 10px 0; border-radius: 12px; }
+.ctabs a.on { background: var(--accent); }
+.dnav { display: flex; align-items: center; justify-content: space-between; }
+.dnav b { font-weight: 400; font-size: 17px; }
+.dnav button { width: 44px; height: 44px; border: 3px solid var(--ink); border-radius: 14px; background: #fff; }
+.dnav button:disabled { opacity: .3; }
+.cheer { display: flex; align-items: center; gap: 12px; }
+.card.cheer { flex-direction: row; padding: 8px 14px; }
+.cheer svg { flex: none; }
+.warnc { background: #FFF1EC; border-color: #B33A28; }
+.cl, .ck { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.55; }
+.ck { list-style: none; padding-left: 0; line-height: 1.9; }
+.s5 { font-weight: 400; font-size: 15px; margin-bottom: -6px; }
+.needp { background: #F2F6FF; border-radius: 12px; padding: 8px 12px; }
+.more { border: 2px solid #D6D9E8; border-radius: 14px; padding: 0 12px; font-size: 14px; }
+.more summary { cursor: pointer; min-height: 42px; display: flex; align-items: center; justify-content: space-between; list-style: none; }
+.more summary::-webkit-details-marker { display: none; }
+.more summary::after { content: '▾'; color: var(--ink2); }
+.more[open] summary::after { content: '▴'; }
+.more > div { padding-bottom: 12px; display: flex; flex-direction: column; gap: 8px; line-height: 1.5; }
+.more ol { margin: 0; padding-left: 18px; font-size: 12px; overflow-wrap: anywhere; }
+a.lnk { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; color: var(--ink); align-self: flex-start; }
+a.big.lnk { align-self: stretch; margin: 0; }
+.ms { display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 15px; }
+.ms input { width: 24px; height: 24px; flex: none; accent-color: var(--mint); }
+.ebar { display: flex; gap: 2px; height: 22px; } .ebar i { border-radius: 4px; }
+.lg { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--ink2); }
+.lg i, .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; }
+.dn { display: flex; align-items: center; gap: 12px; } .dn svg { flex: none; }
+.mh { display: flex; justify-content: space-between; font-size: 15px; border-bottom: 2px solid var(--ink); padding-bottom: 3px; margin-top: 6px; }
+.mh b { font-weight: 400; }
+.fi { display: flex; align-items: center; gap: 6px; }
+.fi .nm { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 4px 0; font-size: 15px; overflow-wrap: anywhere; }
+.fi small { display: block; font-size: 12px; color: var(--ink2); }
+.field input[type=text] { flex: 1; min-width: 140px; }
+.inp select { flex: 1; min-width: 0; font: inherit; font-size: 15px; }
+.fitt th { width: 72px; vertical-align: top; }
+.tb tr.now td { background: #FFF8E0; }
+.tb td b, .tb th b { font-weight: 400; }
+.rep td:last-child, .rep th:last-child { text-align: right; }
+.goals { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.gbtn { display: flex; flex-direction: column; gap: 2px; text-align: left; background: #fff; border: 2px solid #D6D9E8; border-radius: 16px; padding: 10px; }
+.gbtn.on { border: 3px solid var(--ink); background: #FFF1C7; padding: 9px; }
+.gbtn b { font-weight: 400; font-size: 15px; } .gbtn small { font-size: 12px; color: var(--ink2); }
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; font-size: 12px; }
+.cal b { font-weight: 400; color: var(--ink2); }
+.cal span { min-height: 42px; border-radius: 10px; padding-top: 3px; }
+.cal span.on { background: #D9F6EE; } .cal span.now { outline: 2px solid var(--ink); }
+.cal em { display: block; font-style: normal; font-size: 14px; }
+.hit { outline: none; cursor: pointer; } .hit:hover, .hit:focus { fill: rgba(35, 38, 74, .07); }
+.tip { min-height: 18px; }
+.chart .more { margin-top: 4px; }
+
+/* 음식 사진 · 영양성분표 · 바코드 */
+.mp { display: flex; flex-direction: column; gap: 12px; }
+.mp .big { margin: 0; }
+.mp .grid2 .pill { margin: 0; }
+.mpfail { border-color: var(--coral); }
+.mpph { position: relative; border: 3px solid var(--ink); border-radius: 14px; overflow: hidden; cursor: crosshair; line-height: 0; background: #333; }
+.mpph img { width: 100%; display: block; }
+.mpdot { position: absolute; transform: translate(-50%, -50%); width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--ink); background: var(--accent); font: 400 15px/24px var(--j); text-align: center; pointer-events: none; }
+.mpdot.ok { background: #D9F6EE; }
+.mpbusy { position: absolute; inset: auto 10px 10px; background: var(--ink); color: #fff; border-radius: 12px; padding: 6px 12px; font-size: 14px; line-height: 1.4; text-align: center; pointer-events: none; }
+.mpc { display: flex; flex-wrap: wrap; gap: 8px; }
+.mpc .chip2 { min-height: 44px; }
+.mpr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.mpr .pill { padding: 4px 0; line-height: 1.15; }
+.mpr .pill small { display: block; font-size: 11px; }
+.mpown { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; }
+.mpown input { width: 90px; height: 44px; border: 3px solid var(--ink); border-radius: 14px; padding: 0 12px; font-size: 16px; }
+.mpown em { font-style: normal; }
+.mpq { width: 100%; min-height: 48px; border: 3px solid var(--ink); border-radius: 14px; padding: 8px 12px; font: 400 16px/1.4 var(--b); color: var(--ink); background: #fff; }
+.mpcam { position: relative; border: 3px solid var(--ink); border-radius: 14px; overflow: hidden; background: #000; aspect-ratio: 4 / 3; }
+.mpcam video { width: 100%; height: 100%; object-fit: cover; }
+.mpcam i { position: absolute; left: 10%; right: 10%; top: 35%; height: 30%; border: 3px solid var(--accent); border-radius: 12px; }

@@ -311,7 +311,7 @@
   // ---------- 화면 ----------
   function render(root) {
     let recs = loadRecs();
-    let draft = { date: new Date().toISOString().slice(0, 10), sex: '', age: '', height: '' };
+    let draft = { date: window.Progress ? window.Progress.dateKey() : new Date().toISOString().slice(0, 10), sex: '', age: '', height: '' };
     const last = recs[recs.length - 1];
     if (last) { draft.sex = last.sex; draft.age = last.age; draft.height = last.height; }
     let showId = last ? last.id : null;

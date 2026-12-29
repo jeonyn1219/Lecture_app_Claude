@@ -1,0 +1,60 @@
+/* AI 코치 화면 (style.css 다음에 불러옴, 모두 .aic 안에서만 적용) */
+.aic { display: flex; flex-direction: column; gap: 14px; }
+.aic * { min-width: 0; }
+.aic p { margin: 0; }
+.aic .hint { font-size: 13px; line-height: 1.5; }
+.aic .aict { grid-template-columns: repeat(3, 1fr); }
+.aic .aict button { border: 0; background: none; color: var(--ink); font-size: 15px; padding: 10px 0; min-height: 44px; border-radius: 12px; }
+.aic .aict button.on { background: var(--accent); }
+.aic .aict a { min-height: 44px; display: flex; align-items: center; justify-content: center; padding: 0; }
+.aic .chip2 { min-height: 44px; font-size: 14px; border-radius: 22px; color: var(--ink); }
+.aic a.lk { display: inline-flex; align-items: center; text-decoration: none; background: var(--accent); }
+.aic .lvb { display: flex; gap: 6px; }
+.aic .lvb .chip2 { flex: 1; padding: 0 6px; }
+.aic .more2, .aic .qs { display: flex; flex-wrap: wrap; gap: 6px; }
+.aic .qs .chip2 { text-align: left; }
+.aic .box .more2 { margin-top: 8px; }
+.aic .hello { display: flex; align-items: flex-end; gap: 10px; }
+.aic .hello .fig { flex: none; width: 88px; }
+.aic .hello .fig svg { display: block; }
+.aic .bub { flex: 1; background: #fff; border: 3px solid var(--ink); border-radius: 20px 20px 20px 6px; padding: 12px 14px; font-size: 16px; line-height: 1.5; }
+.aic .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.aic .tl { background: #F7F8FC; border-radius: 14px; padding: 10px 12px; }
+.aic .tl small { display: block; font-size: 13px; color: var(--ink2); }
+.aic .tl b { font-weight: 400; font-size: 21px; } .aic .tl span { font-size: 13px; }
+.aic .bar { height: 10px; border: 2px solid var(--ink); border-radius: 6px; background: #fff; overflow: hidden; margin-top: 6px; }
+.aic .bar i { display: block; height: 100%; background: var(--mint); }
+.aic .qtx { font-size: 16px; }
+.aic .rec { display: flex; gap: 10px; align-items: center; text-align: left; border: 0; border-radius: 14px; padding: 12px; width: 100%; font-size: 15px; min-height: 48px; color: var(--ink); }
+.aic .rec span { flex: 1; } .aic .rec small { display: block; color: var(--ink2); font-size: 13px; }
+.aic .ms { min-height: 44px; }
+.aic .meq { align-self: flex-end; background: var(--accent); border: 3px solid var(--ink); border-radius: 20px 20px 6px 20px; padding: 10px 14px; max-width: 85%; font-size: 16px; overflow-wrap: anywhere; }
+.aic .ans { background: #fff; border: 3px solid var(--ink); border-radius: 20px 20px 20px 6px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.aic .ans.stop { background: #FFF3EF; border-color: #B33A28; }
+.aic .txt { font-size: 16px; line-height: 1.6; }
+.aic .txt b { font-weight: 400; background: linear-gradient(transparent 58%, #FFE58F 58%); }
+.aic .box b, .aic .card p b, .aic .set b { font-weight: 400; }
+.aic .src { display: flex; gap: 6px 14px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--ink2); }
+.aic a { color: #1F4FA8; } .aic .ctabs a, .aic a.lk, .aic a.lnk { color: var(--ink); }
+.aic .box { background: #F2F6FF; border-radius: 14px; padding: 12px; font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; }
+.aic .box p { margin-top: 8px; font-size: 15px; }
+.aic .box ol, .aic .box ul { margin: 0; padding-left: 18px; } .aic .box li { margin-bottom: 6px; }
+.aic .box.warn { background: #FFF1EC; } .aic .box.prof { background: #D9F6EE; }
+.aic .tw { overflow-x: auto; }
+.aic .tb { font-size: 14px; } .aic .tb td, .aic .tb th { padding: 8px 4px; vertical-align: top; }
+.aic .tb td:first-child { min-width: 40px; }
+.aic .copy { white-space: pre-wrap; font-size: 14px; line-height: 1.5; max-height: 180px; overflow: auto; background: #fff; border: 2px dashed var(--violet); border-radius: 12px; padding: 10px; user-select: text; -webkit-user-select: text; }
+.aic .inc { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; } .aic .inc input { width: 22px; height: 22px; flex: none; }
+.aic .send { position: sticky; bottom: 0; z-index: 4; display: flex; gap: 8px; margin: 0 -18px calc(-28px - env(safe-area-inset-bottom)); padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: #fff; border-top: 3px solid var(--ink); }
+.aic .send input, .aic .inp1 { width: 100%; min-height: 48px; border: 3px solid var(--ink); border-radius: 16px; padding: 0 12px; font: inherit; font-size: 16px; background: #fff; color: var(--ink); }
+.aic textarea.inp1 { padding: 10px 12px; line-height: 1.5; resize: vertical; }
+.aic .send input { flex: 1; }
+.aic .send button { flex: none; width: 72px; min-height: 48px; border: 3px solid var(--ink); border-radius: 16px; background: var(--accent); color: var(--ink); font-size: 15px; }
+.aic input::placeholder, .aic textarea::placeholder { color: #6A6F96; }
+.aic .set { display: flex; align-items: center; gap: 10px; min-height: 48px; font-size: 16px; }
+.aic .set > span { flex: 1; } .aic .set small { display: block; font-size: 13px; color: var(--ink2); }
+.aic .sw2 { flex: none; width: 58px; height: 34px; border: 3px solid var(--ink); border-radius: 18px; background: var(--off); padding: 0; position: relative; }
+.aic .sw2::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 2px solid var(--ink); }
+.aic .sw2[aria-checked=true] { background: var(--mint); } .aic .sw2[aria-checked=true]::after { left: 27px; }
+.aic .stp { display: flex; align-items: center; gap: 8px; } .aic .stp button { width: 44px; height: 44px; border: 3px solid var(--ink); border-radius: 14px; background: #fff; color: var(--ink); font-size: 20px; } .aic .stp b { font-weight: 400; min-width: 46px; text-align: center; }
+.aic .linkbtn { min-height: 44px; }

@@ -40,7 +40,8 @@
     ids.forEach(([id, key]) => {
       const el = root.querySelector('#' + id);
       if (!el) return;
-      if (person[key] !== '') el.value = person[key];
+      const shared = person[key] === '' && window.Coach ? window.Coach.person(window.Coach.today())[key] : person[key];
+      if (shared) el.value = shared;
       el.addEventListener('input', () => { person[key] = el.value; savePerson(); });
     });
   }
@@ -239,6 +240,22 @@
     return sc.slice(0, Math.min(limit, 40)).map((x) => x[2]);
   }
 
+  // 다른 화면(건강 코칭 센터 등)에서도 쓰는 음식·운동 찾기
+  let foodLoading = null;
+  function loadFoods() {
+    if (window.FOODS && window.FOODS.length) return Promise.resolve(window.FOODS);
+    foodLoading = foodLoading || new Promise((ok, no) => {
+      const s = document.createElement('script');
+      s.src = './js/data/foods.js';
+      s.onload = () => ok(window.FOODS); s.onerror = () => { foodLoading = null; s.remove(); no(new Error('foods')); };
+      document.head.appendChild(s);
+    });
+    return foodLoading;
+  }
+  const foodItem = (x) => ({ name: x[0], co: x[8] || '', db: true, amt: x[3] || 100, u: x[7] ? 'mL' : 'g', base: 100, ratio: 1, src: 'search', est: false, per: { kcal: x[2], c: x[4], p: x[5], f: x[6], sg: x[9], fb: x[10], na: x[11], sf: x[12] } });
+  window.FoodSearch = { load: loadFoods, search: (q, n, cat) => searchList(cat >= 0 ? window.FOODS.filter((x) => x[1] === cat) : window.FOODS || [], q, (x) => x[0] + ' ' + x[8] + ' ' + ((window.FOOD_CATS || [])[x[1]] || ''), n || 60), toItem: foodItem };
+  window.ExSearch = { search: (q, n) => searchList(window.EXERCISES || [], q, (x) => x[3] + ' ' + x[4] + ' ' + window.EXERCISE_CATS[x[2]], n || 60) };
+
   // 오늘 목록 저장(운동·식단)
   // 휴대폰 시간 기준 날짜 (예전 UTC 기준은 한국 오전 9시 전에 하루가 어긋났음)
   const listKey = (k) => { const d = new Date(); return 'esa.' + k + '.' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
@@ -342,7 +359,7 @@
       if (it && it.classList.contains('item')) { pick = EX.find((x) => x[0] === it.dataset.code); drawSel(); $('#sel').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
       if (e.target.closest('[data-add]') && pick) {
         const w = val(root, 'w'), m = num($('#min').value);
-        if (w > 0 && m > 0) { today.push({ name: pick[3], min: m, kcal: pick[1] * 3.5 * w / 200 * m }); saveList('exlog', today); drawToday(); U.toast('추가했어요'); PG().afterExercise(); }
+        if (w > 0 && m > 0) { const t = window.Coach ? window.Coach.exType(pick) : 'aer'; today.push({ name: pick[3], code: pick[0], met: pick[1], t: t, min: m, kcal: pick[1] * 3.5 * w / 200 * m }); saveList('exlog', today); drawToday(); U.toast('추가했어요'); if (t !== 'life') PG().afterExercise(); }
         return;
       }
       const d = e.target.closest('[data-del]');
@@ -355,11 +372,7 @@
   function food(root) {
     if (!(window.FOODS && window.FOODS.length)) {
       root.innerHTML = U.empty('음식 자료를 불러오는 중이에요… (처음 한 번만 약 1.5 MB)');
-      const s = document.createElement('script');
-      s.src = './js/data/foods.js';
-      s.onload = () => { if (root.isConnected) food(root); };
-      s.onerror = () => { root.innerHTML = U.empty('음식 자료를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'); };
-      document.head.appendChild(s);
+      loadFoods().then(() => { if (root.isConnected) food(root); }, () => { root.innerHTML = U.empty('음식 자료를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'); });
       return;
     }
     const FD = window.FOODS || [], FC = window.FOOD_CATS || [];
@@ -408,7 +421,9 @@
       if (it && it.classList.contains('item')) { pick = FD[+it.dataset.fi]; drawSel(); $('#sel').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
       if (e.target.closest('[data-add]') && pick) {
         const g = num($('#g').value);
-        if (g > 0) { today.push({ name: pick[0], g: g, u: unit(pick), kcal: pick[2] * g / 100 }); saveList('foodlog', today); drawToday(); U.toast('추가했어요'); PG().award('food'); }
+        if (g > 0) { if (window.Coach) { const h = new Date().getHours(); window.Coach.addFoods(window.Coach.today(), [Object.assign(foodItem(pick), { amt: g, meal: pick[1] === 10 ? 'v' : h < 10 ? 'b' : h < 15 ? 'l' : h < 21 ? 'd' : 's' })]); today = loadList('foodlog'); }
+          else { today.push({ name: pick[0], g: g, u: unit(pick), kcal: pick[2] * g / 100 }); saveList('foodlog', today); PG().award('food'); }
+          drawToday(); U.toast('추가했어요'); }
         return;
       }
       const fc = e.target.closest('[data-fcat]');

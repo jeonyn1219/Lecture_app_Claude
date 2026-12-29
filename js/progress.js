@@ -19,6 +19,9 @@
     food: { xp: 5,  name: '식단 기록', when: '하루 1회' },
     body: { xp: 20, name: '체성분 기록 저장', when: '하루 1회' },
     steps: { xp: 10, name: '하루 7,000보 걷기', when: '하루 1회' },
+    str: { xp: 20, name: '주 2일 근력운동', when: '한 주 1회' },
+    done: { xp: 5, name: '하루 식사 기록 완료', when: '하루 1회' },
+    mis: { xp: 5, name: '오늘의 미션 실천', when: '하루 1회' },
     calc: { xp: 5,  name: '새 계산기 처음 써 보기', when: '계산기마다 1회' }
   };
   const CALC_IDS = ['bmi', 'hrmax', 'hrr', 'orm', 'exercise', 'food'];
@@ -34,6 +37,9 @@
     ['steps7', '7천 보 일주일', '하루 7,000보를 7일 채우기', (s) => count(s, 'steps') >= 7, 'M8 18c-2 0-3-2-3-5s1-6 3-6 3 3 3 6-1 5-3 5zM16 21c-2 0-3-2-3-4s1-5 3-5 3 3 3 5-1 4-3 4z', '#FFF1C7'],
     ['food1', '식단 관찰자', '식단을 처음 기록하기', (s) => count(s, 'food') >= 1, 'M7 3v8a2 2 0 0 0 4 0V3M9 11v10M17 3c-2 0-3 3-3 6s1 4 3 4v8', '#DCEBFF'],
     ['food7', '식단 기록 7일', '식단 기록 7일 채우기', (s) => count(s, 'food') >= 7, 'M5 5h14v16H5zM9 9h6M9 13h6M9 17h4', '#DCEBFF'],
+    ['done7', '기록의 달인', '하루 식사 기록을 7일 완료하기', (s) => count(s, 'done') >= 7, 'M4 5h12v16H4zM8 9h4M8 13h4M14 15l2.5 2.5L21 12', '#DCEBFF'],
+    ['str4', '근력 습관', '주 2일 근력운동을 4주 채우기', (s) => count(s, 'str') >= 4, 'M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12', '#E5E0FF'],
+    ['mis10', '미션 수행자', '오늘의 미션을 10일 실천하기', (s) => count(s, 'mis') >= 10, 'M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18M8 12l3 3 5-6', '#FFE6F2'],
     ['body1', '내 몸 알기', '체성분을 처음 기록하기', (s) => count(s, 'body') >= 1, 'M4 20V10M10 20V4M16 20v-7M22 20H2', '#FFF1C7'],
     ['body2', '변화 추적자', '체성분을 2번 이상 기록해 변화 비교하기', (s) => count(s, 'body') >= 2, 'M3 17l6-6 4 4 8-8M15 7h6v6', '#FFF1C7'],
     ['calcall', '계산기 마스터', '계산기 6종을 모두 써 보기', (s) => CALC_IDS.every((id) => s.got['calc:' + id]), 'M5 3h14v18H5zM8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01', '#E5E0FF'],
@@ -59,11 +65,11 @@
     return Array.from({ length: 7 }, (_, i) => new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i));
   }
   function dayMinutes(d) {
-    try { return (JSON.parse(localStorage.getItem('esa.exlog.' + dateKey(d)) || '[]') || []).reduce((a, x) => a + (+x.min || 0), 0); } catch (e) { return 0; }
+    try { return (JSON.parse(localStorage.getItem('esa.exlog.' + dateKey(d)) || '[]') || []).reduce((a, x) => a + (x.t === 'life' ? 0 : +x.min || 0), 0); } catch (e) { return 0; }
   }
   function weekMinutes() {
     return weekDays().reduce((sum, d) => {
-      try { return sum + (JSON.parse(localStorage.getItem('esa.exlog.' + dateKey(d)) || '[]') || []).reduce((a, x) => a + (+x.min || 0), 0); } catch (e) { return sum; }
+      try { return sum + (JSON.parse(localStorage.getItem('esa.exlog.' + dateKey(d)) || '[]') || []).reduce((a, x) => a + (x.t === 'life' ? 0 : +x.min || 0), 0); } catch (e) { return sum; }
     }, 0);
   }
 

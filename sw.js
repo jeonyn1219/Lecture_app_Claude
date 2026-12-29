@@ -1,13 +1,14 @@
 /* 서비스 워커 (글자 인식 프로그램 lib/ 폴더는 처음 쓸 때만 내려받아 저장합니다): 앱 파일을 기기에 저장해 두어 인터넷이 없어도 열리게 합니다.
    - 인터넷이 되면 항상 최신 파일을 받아 쓰고, 안 되면 저장본을 씁니다.
    - 앱을 고칠 때 아래 VERSION 숫자도 함께 올려 주세요 (예: v0.1.1). */
-const VERSION = 'v0.2.8';
+const VERSION = 'v0.4.0';
 const CACHE = 'esa-' + VERSION;
 const FILES = [
   './',
   './index.html',
   './manifest.webmanifest',
   './css/style.css',
+  './css/ai-coach.css',
   './js/config.js',
   './js/avatar.js',
   './js/ui.js',
@@ -16,6 +17,16 @@ const FILES = [
   './js/calc.js',
   './js/body-criteria.js',
   './js/body.js',
+  './js/coach-data.js',
+  './js/data/coach-foods.js',
+  './js/coach.js',
+  './js/coach-export.js',
+  './js/coach-view.js',
+  './js/food-vision.js',
+  './js/meal-photo.js',
+  './js/ai-coach-settings.js',
+  './js/ai-coach-data.js',
+  './js/ai-coach.js',
   './js/app.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -42,6 +53,8 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  // 음식 사진 인식 모델(약 100 MB)은 js/food-vision.js가 따로 한 번만 저장하므로 여기서는 건드리지 않음
+  if (url.pathname.includes('/lib/foodvision/model-')) return;
 
   // 글꼴(Google Fonts): 한 번 받으면 저장해 두고 사용
   if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
