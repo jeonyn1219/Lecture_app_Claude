@@ -244,10 +244,10 @@
     const mods = c ? c.mods : [];
     const pi = window.Progress ? window.Progress.info() : { level: 1, xp: 0, next: 100, pct: 0, badges: {} };
     let h = '<main class="screen" style="gap:12px;padding-top:16px">';
-    h += logoBox();
+    h += '<div class="hrow">' + logoBox();
     h += '<button class="chip" data-act="restart" style="background:' + o.jacket + '" aria-label="학교·학기·수업 바꾸기">' +
-      esc((s ? s.short : '') + ' · ' + st.year + '-' + st.sem + ' · ' + (c ? c.name : '')) +
-      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>';
+      esc(((s && s.logo) ? '' : (s ? s.short + ' · ' : '')) + st.year + '-' + st.sem + ' · ' + (c ? c.name : '')) +
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>';
     h += '<div class="me"><div class="pic">' + Avatar.svg(o, 86) + '</div><div class="info">' +
       '<div class="j" style="font-size:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(st.name || '이름을 지어주세요') + '</div>' +
       '<div class="hint">Lv.' + pi.level + ' · ' + (pi.next ? pi.xp + '/' + pi.next + ' XP' : pi.xp + ' XP · 최고 레벨') + '</div><div class="xp"><i style="width:' + pi.pct + '%"></i></div>' +

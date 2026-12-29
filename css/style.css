@@ -280,3 +280,8 @@ a.tile { text-decoration: none; color: var(--ink); }
 @keyframes lvspin { to { transform: rotate(360deg); } }
 @keyframes lvbounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 @media (prefers-reduced-motion: reduce) { .lvcard, .lvtitle, .lvburst, .lvfig { animation: none; } }
+
+/* v0.2.6 홈 첫 줄: 로고 + 학기·과목 */
+.hrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hrow .slogo, .hrow .chip { align-self: center; }
+.hrow .slogo { padding: 6px 8px; }
