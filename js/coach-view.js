@@ -18,7 +18,7 @@
   const pills = (name, opts, cur) => '<div class="seg">' + opts.map(([v, l]) => '<button type="button" class="pill' + (String(v) === String(cur) ? ' on' : '') + '" aria-pressed="' + (String(v) === String(cur)) + '" data-p="' + name + '" data-v="' + v + '">' + l + '</button>').join('') + '</div>';
   const label = (d) => { const x = C.toDate(d); return (x.getMonth() + 1) + '월 ' + x.getDate() + '일 (' + DOW[x.getDay()] + ')' + (d === C.today() ? ' · 오늘' : ''); };
   const dateNav = () => '<div class="dnav"><button type="button" data-a="prev" aria-label="전날">◀</button><b>' + label(S.date) + '</b><button type="button" data-a="next" aria-label="다음 날"' + (S.date >= C.today() ? ' disabled' : '') + '>▶</button></div>';
-  const fig = (w) => (window.App && window.Avatar ? window.Avatar.svg(window.App.avatarOpts(), w) : '');
+  const fig = (w) => (window.App && window.App.figure ? window.App.figure(w) : '');
   const TABS = [['', '오늘'], ['log', '기록'], ['plan', '코치'], ['report', '리포트'], ['grow', '성장']];
   const val = (id) => { const e = document.getElementById(id); return e ? e.value : ''; };
   const numv = (id) => { const n = parseFloat(String(val(id)).replace(',', '.')); return isFinite(n) && n >= 0 ? n : null; };
@@ -59,7 +59,7 @@
   // ---------- 오늘 ----------
   function vToday() {
     const d = S.date, X = C.explain(d), R = C.day(d), P = C.profile(), needSetup = !P.goal || R.o.missing.length;
-    if (needSetup) return card('🌱 나에게 맞는 코칭을 시작해요', '<div class="cheer">' + fig(90) + '<p>목표와 기본 정보를 넣으면 에너지 균형, 운동, 영양 코칭이 나와요. 1분이면 충분해요.</p></div><a class="big lnk" href="#/coach/setup">시작하기</a>' + '<p class="hint">기록은 이 기기에만 저장되고 밖으로 보내지 않아요.</p>');
+    if (needSetup) return card('🌱 나에게 맞는 코칭을 시작해요', '<div class="cheer">' + fig(90) + '<p>목표와 기본 정보를 넣으면 에너지 균형, 운동, 영양 코칭이 나와요. 1분이면 충분해요.</p></div><a class="big lnk" href="#/coach/setup">시작하기</a>' + '<p class="hint">' + (window.Cloud && window.Cloud.student() ? esc(window.Cloud.where()) : '기록은 이 기기에만 저장되고 밖으로 보내지 않아요.') + '</p>');
     const it = R.it, T = X.T, st = C.streak();
     const cheer = X.warn.length ? '오늘은 무리하지 말고 잘 챙겨 먹고 쉬어요.' : R.complete && R.min ? '기록도 운동도 해냈네요. 꾸준함이 실력이에요!' : R.min ? '움직인 만큼 몸이 기억해요. 식사도 기록해 볼까요?' : R.foods ? '좋아요, 하나씩 채워 가고 있어요.' : '오늘의 첫 기록을 남겨 볼까요?';
     let h = dateNav() + '<div class="cheer card">' + fig(74) + '<p><b>' + esc(cheer) + '</b><br><span class="hint">연속 기록 ' + st + '일 · 목표 「' + esc(T.goal.name) + '」 <a href="#/coach/setup">바꾸기</a></span></p></div>';
@@ -289,7 +289,7 @@
       card('일상생활 활동 수준', '<p class="hint">운동은 빼고 골라 주세요. 운동은 따로 계산해요.</p><div class="goals">' + D.levels.map((g) => '<button type="button" class="gbtn' + (p.level === g.id ? ' on' : '') + '" aria-pressed="' + (p.level === g.id) + '" data-p="level" data-v="' + g.id + '"><b>' + g.name + '</b><small>' + g.desc + '</small></button>').join('') + '</div>') +
       card('운동 정보', '<div class="field"><span>운동 경험</span>' + pills('exp', [['n', '처음'], ['m', '6개월+'], ['a', '2년+']], p.exp) + '</div><div class="field"><span>가능한 날</span>' + pills('days', [[2, '주 2'], [3, '3'], [4, '4'], [5, '5'], [6, '6일']], p.days) + '</div><div class="field"><span>장소</span>' + pills('place', [['home', '집·야외'], ['gym', '헬스장']], p.place) + '</div>' + inp('pr', '안정 시 심박수', '회/분', p.rhr, 'min="30" max="120"') + inp('pv', '최대산소섭취량', 'mL/kg/분', p.vo2, 'min="10" max="90" step="0.1"') + '<p class="hint">두 칸은 체력측정 결과가 있을 때만 적으세요. 강도 계산이 더 정확해져요.</p>') +
       card('안전 확인', '<label class="ms"><input type="checkbox" id="pc"' + (p.care ? ' checked' : '') + '> 질환·임신·부상·섭식 문제 등으로 전문가의 관리가 필요해요</label><p class="hint">표시하면 감량·증량을 권하지 않고 가벼운 운동만 안내해요. 어떤 상태인지는 묻거나 저장하지 않아요.</p>') +
-      '<button type="button" class="big" data-a="psave">저장하고 코칭 받기</button><p class="hint">모든 정보는 이 기기에만 저장돼요.</p>' + (C.profile().goal ? '<button type="button" class="linkbtn" data-a="wipe">코칭 기록 모두 지우기</button>' : '');
+      '<button type="button" class="big" data-a="psave">저장하고 코칭 받기</button><p class="hint">' + (window.Cloud ? esc(window.Cloud.where()) : '모든 정보는 이 기기에만 저장돼요.') + '</p>' + (C.profile().goal ? '<button type="button" class="linkbtn" data-a="wipe">코칭 기록 모두 지우기</button>' : '');
   }
   function keepDraft() { const p = S.draft; if (!p) return; p.age = val('pa'); p.height = val('ph'); p.weight = val('pw'); p.rhr = val('pr'); p.vo2 = val('pv'); const c = document.getElementById('pc'); p.care = !!(c && c.checked); }
 

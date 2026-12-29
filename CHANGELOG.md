@@ -1,5 +1,24 @@
 # 변경 기록
 
+## v0.6.0 (2026-12-29)
+- 학번 로그인 추가 (js/cloud.js, js/cloud-view.js, css/cloud.css 새 파일): 학교·학번·비밀번호로 가입하고 로그인. 가입 코드가 있어야 가입됨. 기기를 바꿔도 캐릭터·닉네임·기록이 이어짐
+- 건강 기록은 따로 동의한 학생만 서버에 저장. 내 계정에서 동의 취소·비밀번호 바꾸기·로그아웃·탈퇴 가능. AI 코치 상담 내용은 서버에 보내지 않음
+- 교수자 로그인을 이메일·비밀번호로 바꾸고 학생 관리 추가: 학교 → 학기 → 수업별 명단, 학생별 학습·운동·식사·체성분 기록, 엑셀 받기, 비밀번호 초기화, 가입 코드 관리
+- 서버 연결 정보와 동의 문구는 js/cloud-config.js 한 곳에서 관리. 비워 두면 예전처럼 로그인 없이 동작
+- 하루 한 번 서버를 깨우는 자동 작업 추가 (.github/workflows/keepalive.yml)
+- 저장 위치 안내 문구를 로그인 상태에 맞게 표시 (js/body.js, js/coach-view.js), 화면 연결 (js/app.js, index.html, sw.js, js/config.js)
+
+## v0.5.0 (2026-12-29)
+- ChatGPT 앱(Lecture_app_chatGPT v0.2.5)의 보기 편한 화면과 캐릭터를 옮김. 계산·기록·코칭 기능과 저장된 기록은 그대로
+- 캐릭터 그림체 교체 (js/avatar.js), 헤어·눈·입 선택지 추가 (js/config.js). 예전에 고른 값은 가장 가까운 모양으로 이어짐
+- 첫 화면 추가: 교실 그림, 학생으로 시작 / 교수자로 들어가기 (js/app.js, icons/classroom.webp)
+- 학교·학기·교과목은 고르면 바로 다음 화면으로 넘어감, 학교는 로고로 표시. 수업 변경은 교과목만 고르면 홈으로 돌아가고 캐릭터와 닉네임은 유지 (js/app.js)
+- 캐릭터가 나오는 화면마다 닉네임을 함께 표시 (js/app.js, js/coach-view.js, js/ai-coach.js)
+- 홈: 큰 캐릭터 카드, 이번 주 운동, 식사·운동 기록 큰 단추, 그림이 붙은 수업 도구. 아래 메뉴는 홈·수업 도구·뱃지 (js/app.js)
+- 뱃지 화면: 캐릭터 카드·뱃지·레벨별 소품·경험치 순서 (js/progress.js)
+- 모든 화면의 글자·단추를 키움 (css/classroom.css 새 파일)
+- 주아체를 앱 안에 넣어 인터넷이 없어도 같은 글꼴로 보임 (fonts/, index.html, sw.js)
+
 ## v0.4.0 (2026-12-29)
 - 나만의 AI 코치 추가 (js/ai-coach.js, js/ai-coach-data.js, js/ai-coach-settings.js, css/ai-coach.css): 비용 없는 규칙 기반 상담 13개 주제, 일반·전공자·학술 수준, 이유·이론·계산·참고문헌·퀴즈 버튼, 교수자 코치 관리 화면
 - 음식 사진 인식 추가 (js/food-vision.js, js/meal-photo.js, lib/foodvision, lib/ort): 기기 안에서 실행하며 사진을 보내지 않음. 처음 한 번 약 120 MB 내려받음

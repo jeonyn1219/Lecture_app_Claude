@@ -27,7 +27,7 @@
 
   // 메뉴 등록: 설정 파일에 있는 교과목에만 보임
   const A = window.APP_CONFIG;
-  A.modules.aicoach = A.modules.aicoach || { name: '나만의 AI 코치', desc: '운동·영양 상담 · 근거와 계산', view: 'aicoach', bg: '#E5E0FF', icon: 'M4 5h16v11H11l-4 4v-4H4zM8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01' };
+  A.modules.aicoach = A.modules.aicoach || { name: '나만의 AI 코치', desc: '운동·영양 상담 · 근거와 계산', view: 'aicoach', bg: '#DFD7FF', emoji: '🤖', icon: 'M4 5h16v11H11l-4 4v-4H4zM8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01' };
   A.courses.forEach((c) => {
     c.mods = c.mods.filter((m) => m !== 'aicoach');
     if (deployed.on && deployed.courses.indexOf(c.id) >= 0) c.mods.splice(Math.max(0, c.mods.indexOf('coach') + 1), 0, 'aicoach');
@@ -235,7 +235,7 @@
   }
 
   // ---------- 학생 화면 ----------
-  const fig = (s) => window.Avatar.svg(window.App ? window.App.avatarOpts() : {}, s);
+  const fig = (s) => (window.App && window.App.figure ? window.App.figure(s) : '');
   const tabs = (sub) => '<nav class="ctabs aict" aria-label="AI 코치 메뉴">' + [['', '오늘'], ['chat', '상담'], ['past', '지난 상담']].map(([k, n]) => '<a href="#/aicoach' + (k ? '/' + k : '') + '" class="' + (sub === k ? 'on' : '') + '"' + (sub === k ? ' aria-current="page"' : '') + '>' + n + '</a>').join('') + '</nav>';
   const questions = (c, not) => { const L = D.TOPICS.filter((t) => c.off.indexOf(t.id) < 0 && t.id !== not); return '<div class="qs">' + L.slice(0, S.all ? 99 : 5).map((t) => chip('ask', t.id, t.q)).join('') + (S.all ? '' : chip('all', '', '질문 더 보기 +' + (L.length - 5), null, ' style="background:#E5E0FF"')) + '</div>'; };
   const lvBar = (c, lv) => { const a = Object.keys(LV).filter((k) => c.levels[k]); return a.length < 2 ? '' : '<div class="lvb" role="group" aria-label="답변 수준">' + a.map((k) => chip('lv', k, LV[k], lv === k)).join('') + '</div>'; };

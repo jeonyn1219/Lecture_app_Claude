@@ -1,7 +1,7 @@
 /* 서비스 워커 (글자 인식 프로그램 lib/ 폴더는 처음 쓸 때만 내려받아 저장합니다): 앱 파일을 기기에 저장해 두어 인터넷이 없어도 열리게 합니다.
    - 인터넷이 되면 항상 최신 파일을 받아 쓰고, 안 되면 저장본을 씁니다.
    - 앱을 고칠 때 아래 VERSION 숫자도 함께 올려 주세요 (예: v0.1.1). */
-const VERSION = 'v0.4.0';
+const VERSION = 'v0.6.0';
 const CACHE = 'esa-' + VERSION;
 const FILES = [
   './',
@@ -9,6 +9,10 @@ const FILES = [
   './manifest.webmanifest',
   './css/style.css',
   './css/ai-coach.css',
+  './css/classroom.css',
+  './css/cloud.css',
+  './fonts/Jua.woff2',
+  './icons/classroom.webp',
   './js/config.js',
   './js/avatar.js',
   './js/ui.js',
@@ -27,6 +31,9 @@ const FILES = [
   './js/ai-coach-settings.js',
   './js/ai-coach-data.js',
   './js/ai-coach.js',
+  './js/cloud-config.js',
+  './js/cloud.js',
+  './js/cloud-view.js',
   './js/app.js',
   './icons/icon-192.png',
   './icons/icon-512.png',

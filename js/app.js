@@ -1,19 +1,19 @@
 /* =========================================================
-   학생용 화면 흐름: 학교 → 학기 → 교과목 → 캐릭터 → 홈
+   학생용 화면 흐름: 첫 화면 → 학교 → 학기 → 교과목 → 캐릭터 → 홈
    교수자: 첫 화면 '교수자로 들어가기' → 모든 메뉴 + 과목별 학생 화면 미리보기
    - 학생이 고른 값은 이 기기 안(localStorage)에만 저장됩니다.
    ========================================================= */
 (function () {
   const C = window.APP_CONFIG;
   const KEY = 'esa.profile.v1';
-  const ORDER = ['school', 'term', 'course', 'avatar', 'home'];
+  const ORDER = ['start', 'school', 'term', 'course', 'avatar', 'home'];
   const HEX = /^#[0-9A-Fa-f]{6}$/;
   // 레벨 소품: [키, 이름, 열리는 레벨]. 열리면 자동 착용
   const GEAR = [['hband', '헤어밴드', 2], ['shoes', '운동화', 3], ['watch', '스마트워치', 4], ['medal', '메달', 5]];
   const curLevel = () => (window.Progress ? window.Progress.info().level : 1);
 
   const DEFAULT_AVATAR = {
-    gender: 'f', skin: '#FFD9B8', hair: '#3A2E2A', hairStyle: 'bob',
+    gender: 'f', skin: '#FFE3CC', hair: '#3A2E2A', hairStyle: 'bob',
     eyes: 'round', mouth: 'smile', blush: true, acc: 'none', art: '2d'
   };
 
@@ -59,9 +59,15 @@
     tab: 'basic',
     role: saved.role === 'teacher' ? 'teacher' : 'student',
     tpv: C.courses.some((c) => c.id === saved.tpv) ? saved.tpv : null,
-    screen: 'school'
+    screen: 'start'
   };
+  // 서버가 연결되어 있으면 로그인한 학생만 강의실로 들어감 (js/cloud.js)
+  const CL = window.Cloud && window.Cloud.on ? window.Cloud : null;
+  const me = () => (CL ? CL.student() : null);
+  if (me() && C.schools.some((s) => s.id === me().school)) st.school = me().school;
   if (st.done && st.school && st.course) st.screen = 'home';
+  if (CL && !me()) st.screen = 'start';
+  else if (me() && st.screen !== 'home') st.screen = 'term';
   // 교수자 확인: 비밀번호에서 만든 열쇠(token)가 맞을 때만 교수자 화면을 엶
   const TKEY = 'esa.teacher.v1';
   const hex = (buf) => Array.from(new Uint8Array(buf)).map((x) => x.toString(16).padStart(2, '0')).join('');
@@ -78,7 +84,9 @@
   }
   const wantTeacher = st.role === 'teacher';
   st.role = 'student';
-  if (wantTeacher) {
+  if (CL) {
+    if (CL.teacher()) { st.role = 'teacher'; st.screen = 'home'; }
+  } else if (wantTeacher) {
     tokenOk(localStorage.getItem(TKEY)).then((ok) => {
       if (ok) { st.role = 'teacher'; st.screen = 'home'; render(); }
       else { try { localStorage.removeItem(TKEY); } catch (e) { /* 무시 */ } save(); }
@@ -96,9 +104,6 @@
     const lv = curLevel(), gear = {};
     GEAR.forEach(([k, , need]) => { if (lv >= need && st.avatar.gear[k] !== false) gear[k] = true; });
     return Object.assign({}, st.avatar, { gear: gear, jacket: s ? s.color : '#0E6B3A', initials: s ? s.ini : 'K' });
-  }
-  function canNext() {
-    return (st.screen === 'school' && !!school()) || st.screen === 'term' || (st.screen === 'course' && !!course()) || st.screen === 'avatar';
   }
   function go(screen) {
     st.screen = screen;
@@ -122,34 +127,35 @@
     return s && s.logo ? '<div class="slogo"><img src="' + esc(s.logo) + '" alt="' + esc(s.name) + '"></div>' : '';
   }
 
-  function topbar() {
-    const idx = ORDER.indexOf(st.screen);
-    let h = '<div class="topbar">';
-    if (idx > 0) h += '<button class="back" data-act="back" aria-label="이전 단계">' + icon('M15 5l-7 7 7 7', '#23264A').replace('stroke-width="2.2"', 'stroke-width="3"') + '</button>';
-    h += '<div class="steps" aria-hidden="true">' + [0, 1, 2, 3].map((i) => '<span class="' + (i <= idx ? 'on' : '') + '"></span>').join('') + '</div>';
-    h += '<div class="j" style="font-size:14px">' + (idx + 1) + ' / 4</div></div>';
-    return h;
+  // 홈·꾸미기 등 맨 위 흰 줄: 학교 로고 + 학기·수업
+  function headbar(txt) {
+    return '<header class="hbar">' + logoBox() + (txt ? '<span class="tagp">' + esc(txt) + '</span>' : '') + '</header>';
   }
-  function nextBtn(label) {
-    return '<button class="big" data-act="next" aria-disabled="' + (canNext() ? 'false' : 'true') + '">' + label + '</button>';
+  const termTxt = () => st.year + '년 ' + st.sem;
+  const back = (label) => '<button class="bk" data-act="back">‹ ' + (label || '이전') + '</button>';
+  const COLORS = ['#A2F2DC', '#FFD4DF', '#DFD7FF', '#FFC93C', '#FFFFFF'];
+
+  function vStart() {
+    return '<main class="screen hero"><img src="./icons/classroom.webp" width="300" height="300" alt="칠판과 책상이 있는 교실">' +
+      '<h1>' + esc(C.appName) + '</h1><p>수업이 즐거워지는 나만의 학습 공간에서 레벨 업!</p>' +
+      '<button class="big sbtn" data-act="begin"><span>🎒</span>' + ((CL ? me() : st.done) ? '내 강의실로 들어가기' : '학생으로 시작') + '<i>→</i></button>' +
+      '<button class="big sbtn" data-act="tlogin" style="background:#A2F2DC"><span>📚</span>교수자로 들어가기<i>→</i></button>' + installCard() + '</main>';
   }
 
   function vSchool() {
-    return topbar() + '<main class="screen">' +
-      '<div><h1>어느 학교 학생인가요?</h1><div class="sub">학교를 고르면 그 학교 색 과잠을 입고 시작해요.</div></div>' +
+    return '<main class="screen">' + back() +
+      '<div><h1>우리 학교는?</h1><div class="sub">고르면 그 학교 색 과잠을 입고 시작해요.</div></div>' +
       '<div class="grid2">' + C.schools.map((s) =>
         '<button class="school' + (st.school === s.id ? ' on' : '') + '" data-act="school" data-v="' + s.id + '" aria-pressed="' + (st.school === s.id) + '">' +
-        '<div class="badge" style="background:' + s.color + '">' + esc(s.ini) + '</div><div class="j" style="font-size:18px">' + esc(s.name) + '</div></button>'
-      ).join('') + '</div>' +
-      nextBtn('다음') +
-      '<button class="linkbtn" data-act="tlogin" style="align-self:center;margin-top:4px">교수자 로그인</button></main>';
+        (s.logo ? '<img src="' + esc(s.logo) + '" alt="' + esc(s.name) + '">' : '<span class="j">' + esc(s.name) + '</span>') + '</button>'
+      ).join('') + '</div></main>';
   }
 
   function vTlogin() {
     return '<main class="screen">' +
-      '<button class="back" data-act="tback" aria-label="뒤로">' + icon('M15 5l-7 7 7 7', '#23264A').replace('stroke-width="2.2"', 'stroke-width="3"') + '</button>' +
-      '<div><h1>교수자 로그인</h1><div class="sub">교수자 비밀번호를 입력하세요.</div></div>' +
-      '<form id="tform" class="card" style="gap:10px"><label class="lbl" for="tpw">비밀번호</label>' +
+      '<button class="bk" data-act="tback">‹ 이전</button>' +
+      '<div><h1>교수자 로그인</h1><div class="sub">' + (CL ? '교수자 이메일과 비밀번호를 입력하세요.' : '교수자 비밀번호를 입력하세요.') + '</div></div>' +
+      '<form id="tform" class="card" style="gap:10px">' + (CL ? '<label class="lbl" for="tmail">이메일</label><input id="tmail" class="inbox" type="email" autocomplete="username">' : '') + '<label class="lbl" for="tpw">비밀번호</label>' +
       '<input id="tpw" type="password" autocomplete="current-password" style="min-height:48px;border:3px solid var(--ink);border-radius:14px;padding:0 14px;font-size:18px">' +
       '<div id="tmsg" class="hint" aria-live="polite"></div>' +
       '<button class="big" type="submit">들어가기</button></form></main>';
@@ -164,12 +170,8 @@
     h += '<div class="chips" role="group" aria-label="학생 화면 미리보기">' +
       '<button class="chip2' + (!pv ? ' on' : '') + '" data-act="tpv" data-v="" aria-pressed="' + !pv + '">전체 메뉴</button>' +
       C.courses.map((c) => '<button class="chip2' + (st.tpv === c.id ? ' on' : '') + '" data-act="tpv" data-v="' + c.id + '" aria-pressed="' + (st.tpv === c.id) + '">' + esc(c.name) + '</button>').join('') + '</div>';
-    h += '<div class="grid2">' + mods.map((k, i) => {
-      const m = C.modules[k];
-      const wide = mods.length % 2 === 1 && i === mods.length - 1;
-      return '<button class="tile' + (wide ? ' wide' : '') + '" style="background:' + m.bg + '" data-act="mod" data-v="' + k + '">' +
-        '<div class="ic">' + icon(m.icon) + '</div><div class="n">' + esc(m.name) + '</div><div class="d">' + esc(m.desc) + '</div></button>';
-    }).join('') + '</div>';
+    if (CL && !pv) h += '<button class="big pick" style="background:#A2F2DC" data-act="students">👩‍🎓 학생 관리 · 기록 보기　›</button>';
+    h += tiles(mods, true);
     if (pv && pv.note) h += '<div class="note">' + esc(pv.note) + '</div>';
     h += installCard();
     h += '<button class="big" data-act="spv" style="background:#fff">학생 화면 그대로 보기</button>';
@@ -178,28 +180,28 @@
     return h;
   }
 
+  // 메뉴 단추: 아직 안 열린 메뉴는 점선 테두리
+  function tiles(mods, desc) {
+    return '<div class="grid2 menu' + (desc ? ' full' : '') + '">' + mods.map((k, i) => {
+      const m = C.modules[k];
+      const open = !!(m.view && window.Views && window.Views[m.view]);
+      const wide = mods.length % 2 === 1 && i === mods.length - 1;
+      return '<button class="tile' + (wide ? ' wide' : '') + (open ? '' : ' soon') + '" style="background:' + m.bg + '" data-act="mod" data-v="' + k + '">' +
+        '<span class="em" aria-hidden="true">' + (m.emoji || '📌') + '</span><span class="tx"><span class="n">' + esc(m.name) + '</span>' +
+        (desc ? '<span class="d">' + esc(m.desc) + (open ? '' : ' · 준비 중') + '</span>' : '') + '</span></button>';
+    }).join('') + '</div>';
+  }
+
   function vTerm() {
-    const s = school();
-    return topbar() + '<main class="screen">' +
-      logoBox() + '<div><h1>몇 학기 수업인가요?</h1></div>' +
-      '<div><div class="lbl" style="margin-bottom:8px">년도</div><div class="row">' +
-      C.years.map((y) => '<button class="pill' + (st.year === y ? ' on' : '') + '" style="flex:1" data-act="year" data-v="' + y + '" aria-pressed="' + (st.year === y) + '">' + y + '년</button>').join('') +
-      '</div></div>' +
-      '<div><div class="lbl" style="margin-bottom:8px">학기</div><div class="grid2" style="gap:10px">' +
-      C.semesters.map((m) => '<button class="pill' + (st.sem === m ? ' on' : '') + '" data-act="sem" data-v="' + esc(m) + '" aria-pressed="' + (st.sem === m) + '">' + esc(m) + '</button>').join('') +
-      '</div></div>' +
-      nextBtn('다음') + '</main>';
+    return '<main class="screen">' + headbar() + (me() && !st.done ? '' : back()) + '<h1>학기를 선택해요</h1>' +
+      C.years.map((y) => C.semesters.map((m, i) =>
+        '<button class="big pick" style="background:' + COLORS[i % 2] + '" data-act="term" data-y="' + y + '" data-v="' + esc(m) + '">' + (i % 2 ? '🍂 ' : '🌱 ') + y + '년 ' + esc(m) + '</button>').join('')).join('') + '</main>';
   }
 
   function vCourse() {
-    const s = school();
-    return topbar() + '<main class="screen" style="gap:12px">' +
-      logoBox() + '<div><h1>어떤 수업인가요?</h1><div class="sub">' + esc(st.year + '년 ' + st.sem) + '</div></div>' +
-      C.courses.map((c) =>
-        '<button class="course' + (st.course === c.id ? ' on' : '') + '" data-act="course" data-v="' + c.id + '" aria-pressed="' + (st.course === c.id) + '">' +
-        '<span class="n">' + esc(c.name) + '</span><span class="c">' + c.mods.map((k) => esc(C.modules[k].name)).join(' · ') + '</span></button>'
-      ).join('') +
-      nextBtn('다음') + '</main>';
+    return '<main class="screen">' + headbar(termTxt()) + (st.done ? '<button class="bk" data-act="home">‹ 홈</button>' : back()) + '<h1>어떤 수업을 들을까요?</h1>' +
+      C.courses.map((c, i) => '<button class="big pick" style="background:' + COLORS[i % 5] + '" data-act="course" data-v="' + c.id + '">' + esc(c.name) + '　›</button>').join('') +
+      (st.done ? '<button class="linkbtn" data-act="back" style="align-self:center">' + (me() ? '학기 바꾸기' : '학교·학기 바꾸기') + '</button>' : '') + '</main>';
   }
 
   function optRow(label, key, list, isSwatch) {
@@ -208,7 +210,7 @@
       ? '<button class="sw' + (cur === v ? ' on' : '') + '" style="background:' + v + '" aria-label="' + esc(l) + '" aria-pressed="' + (cur === v) + '" data-act="av" data-k="' + key + '" data-v="' + v + '"></button>'
       : '<button class="pill' + (cur === v ? ' on' : '') + '" aria-pressed="' + (cur === v) + '" data-act="av" data-k="' + key + '" data-v="' + v + '">' + esc(l) + '</button>'
     ).join('');
-    return '<div class="row"><div class="lbl">' + label + '</div>' + btns + '</div>';
+    return '<div class="opt"><div class="lbl">' + label + '</div><div class="opts' + (isSwatch ? ' sws' : list.length === 4 ? ' four' : '') + '">' + btns + '</div></div>';
   }
 
   function vAvatar() {
@@ -217,72 +219,73 @@
     const a = st.avatar;
     let panel = '';
     if (st.tab === 'basic') {
-      panel = '<div class="row"><label class="lbl" for="nick">닉네임</label><input id="nick" type="text" maxlength="10" autocomplete="off" placeholder="10자 이내" value="' + esc(st.name) + '"></div>' +
+      panel = '<div class="opt"><label class="lbl" for="nick">닉네임</label><input id="nick" type="text" maxlength="10" autocomplete="off" placeholder="10자 이내" value="' + esc(st.name) + '"></div>' +
         optRow('성별', 'gender', A.genders) + optRow('피부', 'skin', A.skins, true);
     } else if (st.tab === 'face') {
       panel = optRow('눈', 'eyes', A.eyes) + optRow('입', 'mouth', A.mouths) +
-        '<div class="row"><div class="lbl">볼터치</div><button class="pill' + (a.blush ? ' on' : '') + '" data-act="blush" aria-pressed="' + a.blush + '">' + (a.blush ? '켜짐' : '꺼짐') + '</button></div>';
+        '<div class="opt"><div class="lbl">볼터치</div><div class="opts"><button class="pill' + (a.blush ? ' on' : '') + '" data-act="blush" aria-pressed="' + a.blush + '">' + (a.blush ? '켜짐' : '꺼짐') + '</button></div></div>';
     } else if (st.tab === 'hair') {
       panel = optRow('스타일', 'hairStyle', A.hairStyles[a.gender]) + optRow('색', 'hair', A.hairColors, true);
     }
     const tabs = [['basic', '기본'], ['face', '얼굴'], ['hair', '헤어']];
-    return topbar() + '<main class="screen" style="gap:12px;padding-top:14px">' +
-      logoBox() + '<h1 style="font-size:26px">나의 캐릭터 꾸미기</h1>' +
-      '<div class="stage"><div class="ground"></div>' +
-      '<div class="tag name" id="nameTag">' + esc(st.name || '이름을 지어주세요') + '</div>' +
-      '<div class="fig">' + Avatar.svg(o, 170) + '</div></div>' +
+    return '<main class="screen">' + headbar(termTxt() + ' · ' + (course() ? course().name : '')) + back(st.done ? '홈' : '') + '<h1>나만의 캐릭터</h1>' +
+      '<div class="fig">' + Avatar.svg(o, 190) + '<div class="nm" id="nameTag">' + esc(st.name || '이름을 지어주세요') + '</div></div>' +
       '<div class="tabs" role="tablist" aria-label="꾸미기 항목">' +
       tabs.map(([v, l]) => '<button role="tab" class="pill' + (st.tab === v ? ' on' : '') + '" aria-selected="' + (st.tab === v) + '" data-act="tab" data-v="' + v + '">' + l + '</button>').join('') + '</div>' +
       '<div class="panel" role="tabpanel">' + panel + '</div>' +
-      nextBtn(st.done ? '저장하고 홈으로' : '모험 시작!') + '</main>';
+      '<button class="big" data-act="next">' + (st.done ? '저장하기' : '강의실 입장 →') + '</button></main>';
   }
 
-  function vHome() {
-    if (st.role === 'teacher') return vTeacher();
-    const s = school(), c = course();
-    const o = avatarOpts();
-    const mods = c ? c.mods : [];
-    const pi = window.Progress ? window.Progress.info() : { level: 1, xp: 0, next: 100, pct: 0, badges: {} };
-    let h = '<main class="screen" style="gap:12px;padding-top:16px">';
-    h += '<div class="hrow">' + logoBox();
-    h += '<button class="chip" data-act="restart" style="background:' + o.jacket + '" aria-label="학교·학기·수업 바꾸기">' +
-      esc(((s && s.logo) ? '' : (s ? s.short + ' · ' : '')) + st.year + '-' + st.sem + ' · ' + (c ? c.name : '')) +
-      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>';
-    h += '<div class="me"><div class="pic">' + Avatar.svg(o, 86) + '</div><div class="info">' +
-      '<div class="j" style="font-size:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(st.name || '이름을 지어주세요') + '</div>' +
-      '<div class="hint">Lv.' + pi.level + ' · ' + (pi.next ? pi.xp + '/' + pi.next + ' XP' : pi.xp + ' XP · 최고 레벨') + '</div><div class="xp"><i style="width:' + pi.pct + '%"></i></div>' +
-      '<a class="j hint" href="#/badges" style="color:inherit">뱃지 ' + Object.keys(pi.badges).length + '개 · 레벨·뱃지 보기</a></div></div>';
+  // 캐릭터·레벨 카드 (홈과 뱃지 화면에서 함께 씀)
+  function profileCard() {
+    const pi = window.Progress ? window.Progress.info() : { level: 1, xp: 0, next: 100, pct: 0 };
+    return '<div class="card prof"><div class="pic">' + Avatar.svg(avatarOpts(), 130) + '</div><div class="info">' +
+      '<div><span class="tagp">Lv. ' + pi.level + '</span></div><div class="nm2">' + esc(st.name || '이름을 지어주세요') + '</div><div class="xpn">' + pi.xp + ' XP</div>' +
+      '<div class="xp"><i style="width:' + pi.pct + '%"></i></div>' +
+      '<div class="hint">' + (pi.next ? '다음 레벨까지 ' + (pi.next - pi.xp) + ' XP' : '최고 레벨 달성!') + '</div></div></div>';
+  }
+  const pvbar = () => (st.preview ? '<div class="pvbar"><span>학생 화면 미리보기 중</span><button data-act="tret">교수자 화면으로</button></div>' : '');
+  const nav = (cur) => '<nav class="bottom" aria-label="하단 메뉴">' + [['home', '홈'], ['tools', '수업 도구'], ['badges', '뱃지']].map(([k, n]) =>
+    '<button class="' + (k === cur ? 'on' : '') + '" data-act="nav" data-v="' + k + '"' + (k === cur ? ' aria-current="page"' : '') + '>' + n + '</button>').join('') + '</nav>';
+  // 홈·수업 도구·뱃지가 함께 쓰는 틀
+  function shell(cur) {
+    const c = course();
+    app.innerHTML = pvbar() + '<main class="screen tabbed">' + headbar(termTxt() + ' · ' + (c ? c.name : '')) + '<div class="stack" id="vbody"></div></main>' + nav(cur);
+    return document.getElementById('vbody');
+  }
+  function noteBox(c) { return c && c.note ? '<div class="note">' + esc(c.note) + '</div>' : ''; }
 
+  function vHome() {
+    const c = course();
+    const mods = c ? c.mods : [];
+    let h = profileCard() + '<div class="grid2"><button class="pill" data-act="edit">캐릭터 꾸미기</button><button class="pill" data-act="restart">수업 변경</button></div>';
     if (mods.includes('habit')) {
       const P = window.Progress;
       const wkDays = P ? P.weekDays().map((d) => P.dayMinutes(d)) : [0, 0, 0, 0, 0, 0, 0];
       const wkMin = wkDays.reduce((a, b) => a + b, 0);
-      h += '<div class="dark"><div class="j" style="display:flex;justify-content:space-between;font-size:15px"><span>이번 주 운동 실천</span><span style="color:#FFC93C">' + wkMin + ' / ' + C.weeklyGoalMin + '분</span></div>' +
+      h += '<div class="card"><div class="between"><h2 class="h2">이번 주 운동</h2><span>' + wkMin + ' / ' + C.weeklyGoalMin + '분</span></div>' +
         '<div class="week">' + ['월', '화', '수', '목', '금', '토', '일'].map((d, i) => '<span' + (wkDays[i] ? ' class="on" title="' + wkDays[i] + '분"' : '') + '>' + d + '</span>').join('') + '</div>' +
-        '<div style="font-size:12px;color:#D6D9F2">목표: 주 150분 이상 중강도 신체활동 (WHO, 2020)</div></div>';
+        '<div class="hint">목표: 주 150분 이상 중강도 신체활동 (WHO, 2020)</div></div>';
     } else if (c && c.quest) {
-      h += '<div class="dark quest"><div class="ic2">' + icon('M4 21V4h11l-1.5 4L15 12H4', '#23264A') + '</div>' +
-        '<div style="flex:1"><div class="j" style="font-size:13px;color:#FFC93C">오늘의 퀘스트</div><div style="font-size:14px">' + esc(c.quest) + '</div></div></div>';
+      h += '<div class="card quest"><span class="em" aria-hidden="true">🚩</span><div><div class="hint">오늘의 퀘스트</div><div>' + esc(c.quest) + '</div></div></div>';
     }
-
-    h += '<div class="grid2">' + mods.map((k, i) => {
-      const m = C.modules[k];
-      const wide = mods.length % 2 === 1 && i === mods.length - 1;
-      return '<button class="tile' + (wide ? ' wide' : '') + '" style="background:' + m.bg + '" data-act="mod" data-v="' + k + '">' +
-        '<div class="ic">' + icon(m.icon) + '</div><div class="n">' + esc(m.name) + '</div><div class="d">' + esc(m.desc) + '</div></button>';
-    }).join('') + '</div>';
-    if (c && c.note) h += '<div class="note">' + esc(c.note) + '</div>';
-    h += installCard();
-    h += '<div class="foot">v' + C.version + ' · 기록은 이 기기에만 저장됩니다</div>';
-    h += '</main>';
-    h += '<nav class="bottom" aria-label="하단 메뉴">' +
-      '<button class="on" data-act="nav-home" aria-current="page">' + icon('M3 11l9-7 9 7v9H3z', '#23264A', '#FFC93C') + '홈</button>' +
-      '<button data-act="soon" data-v="퀴즈">' + icon('M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z', '#5A5F8C') + '퀴즈</button>' +
-      '<button data-act="badges">' + icon('M8 3l2 6M16 3l-2 6M18 15a6 6 0 1 1-12 0a6 6 0 1 1 12 0', '#5A5F8C') + '뱃지</button>' +
-      '<button data-act="edit">' + icon('M16 8a4 4 0 1 1-8 0a4 4 0 1 1 8 0M4 21a8 8 0 0 1 16 0', '#5A5F8C') + '내 캐릭터</button>' +
-      '</nav>';
-    return h;
+    const top = mods.includes('coach') ? 'coach' : '';
+    if (top) h += '<button class="big pick" style="background:#A2F2DC" data-act="mod" data-v="coach">🍽️ 식사 · 운동 기록과 코칭　›</button>';
+    h += '<h2 class="sec">수업 도구</h2>' + tiles(mods.filter((k) => k !== top), false) + noteBox(c) + installCard() +
+      (me() ? '<button class="linkbtn" data-act="account" style="align-self:center">내 계정 · 로그아웃</button>'
+        : '<button class="linkbtn" data-act="first" style="align-self:center">첫 화면으로</button>') +
+      '<div class="foot">v' + C.version + ' · ' + (me() ? esc(CL.where()) : '기록은 이 기기에만 저장됩니다') + '</div>';
+    shell('home').innerHTML = h;
   }
+
+  window.Views = window.Views || {};
+  window.Views.tools = {
+    title: '수업 도구',
+    render: function () {
+      const c = course();
+      shell('tools').innerHTML = '<h1>수업 도구</h1>' + tiles(c ? c.mods : [], true) + noteBox(c);
+    }
+  };
 
   // ---------- 홈 화면 설치 안내 ----------
   let deferredPrompt = null;
@@ -301,9 +304,9 @@
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredPrompt = e;
-    if (st.screen === 'home') render();
+    if (st.screen === 'home' || st.screen === 'start') render();
   });
-  window.addEventListener('appinstalled', () => { deferredPrompt = null; toast('설치가 끝났어요!'); if (st.screen === 'home') render(); });
+  window.addEventListener('appinstalled', () => { deferredPrompt = null; toast('설치가 끝났어요!'); if (st.screen === 'home' || st.screen === 'start') render(); });
 
   // ---------- 그리기 ----------
   function route() {
@@ -312,21 +315,30 @@
   }
   function render() {
     const rt = route();
-    if (st.screen === 'home' && rt.name !== 'home' && window.Views && window.Views[rt.name]) {
+    if (st.screen === 'home' && rt.name !== 'home' && !(st.role === 'teacher' && (rt.name === 'tools' || rt.name === 'badges')) && window.Views && window.Views[rt.name]) {
       window.Views[rt.name].render(app, rt.sub);
       return;
     }
-    const v = { school: vSchool, term: vTerm, course: vCourse, avatar: vAvatar, home: vHome, tlogin: vTlogin }[st.screen];
-    app.innerHTML = (st.preview ? '<div class="pvbar"><span>학생 화면 미리보기 중</span><button data-act="tret">교수자 화면으로</button></div>' : '') + v();
+    if (st.screen === 'home') {
+      if (st.role === 'teacher') app.innerHTML = vTeacher(); else vHome();
+      return;
+    }
+    if (window.CloudView && window.CloudView.screens[st.screen]) { window.CloudView.screens[st.screen](app, go); return; }
+    const v = { start: vStart, school: vSchool, term: vTerm, course: vCourse, avatar: vAvatar, tlogin: vTlogin }[st.screen];
+    app.innerHTML = pvbar() + v();
     const tf = document.getElementById('tform');
     if (tf) {
-      document.getElementById('tpw').focus();
+      document.getElementById(CL ? 'tmail' : 'tpw').focus();
       tf.addEventListener('submit', async (e) => {
         e.preventDefault();
         const msg = document.getElementById('tmsg');
         const pw = document.getElementById('tpw').value.trim();
         if (!pw) return;
         msg.textContent = '확인 중…';
+        if (CL) {
+          try { await CL.teacherLogin(document.getElementById('tmail').value.trim(), document.getElementById('tpw').value); location.hash = ''; location.reload(); } catch (err) { msg.textContent = err.message; }
+          return;
+        }
         try {
           const tok = await derive(pw);
           if (await tokenOk(tok)) {
@@ -354,19 +366,15 @@
     const act = b.dataset.act, v = b.dataset.v;
     const idx = ORDER.indexOf(st.screen);
     switch (act) {
-      case 'school': st.school = v; save(); render(); break;
-      case 'year': st.year = v; save(); render(); break;
-      case 'sem': st.sem = v; save(); render(); break;
-      case 'course': st.course = v; save(); render(); break;
-      case 'back': go(ORDER[Math.max(0, idx - 1)]); break;
-      case 'next':
-        if (!canNext()) {
-          toast(st.screen === 'school' ? '학교를 먼저 골라 주세요' : '수업을 먼저 골라 주세요');
-          break;
-        }
-        if (st.screen === 'avatar') { st.done = true; save(); }
-        go(ORDER[idx + 1]);
-        break;
+      // 고르면 바로 다음 화면으로 넘어감
+      case 'begin': if (CL && !me() && !st.preview) { go('slogin'); break; } if (me()) { go(st.done && st.course ? 'home' : 'term'); break; } go(st.done && st.school && st.course ? 'home' : 'school'); break;
+      case 'first': go('start'); break;
+      case 'home': go('home'); break;
+      case 'school': if (!me()) st.school = v; save(); go('term'); break;
+      case 'term': st.year = b.dataset.y; st.sem = v; save(); go('course'); break;
+      case 'course': st.course = v; save(); st.tab = 'basic'; go(st.done ? 'home' : 'avatar'); break;
+      case 'back': if (me() && st.screen === 'term') { go('course'); break; } go(st.screen === 'avatar' && st.done ? 'home' : ORDER[Math.max(0, idx - 1)]); break;
+      case 'next': st.done = true; save(); go('home'); break;
       case 'tab': st.tab = v; render(); break;
       case 'av': {
         const k = b.dataset.k;
@@ -376,23 +384,23 @@
         break;
       }
       case 'blush': st.avatar.blush = !st.avatar.blush; save(); render(); break;
-      case 'restart': go('school'); break;
+      case 'restart': go('course'); break;
       case 'tlogin': go('tlogin'); break;
       case 'spv': st.preview = true; st.role = 'student'; location.hash = ''; go(st.done && st.school && st.course ? 'home' : 'school'); break;
       case 'tret': st.preview = false; st.role = 'teacher'; save(); location.hash = ''; go('home'); break;
-      case 'tback': go('school'); break;
-      case 'student': st.role = 'student'; try { localStorage.removeItem(TKEY); } catch (e) { /* 무시 */ } save(); location.hash = ''; go(st.done && st.school && st.course ? 'home' : 'school'); break;
+      case 'tback': go('start'); break;
+      case 'students': location.hash = '#/students'; break;
+      case 'account': location.hash = '#/account'; break;
+      case 'student': if (CL) { b.disabled = true; CL.logout().finally(() => { location.hash = ''; location.reload(); }); break; } st.role = 'student'; try { localStorage.removeItem(TKEY); } catch (e) { /* 무시 */ } save(); location.hash = ''; go('start'); break;
       case 'tpv': st.tpv = v || null; save(); render(); break;
       case 'edit': st.tab = 'basic'; go('avatar'); break;
-      case 'nav-home': window.scrollTo(0, 0); break;
+      case 'nav': if (route().name === v) window.scrollTo(0, 0); else location.hash = '#/' + v; break;
       case 'mod': {
         const view = C.modules[v].view;
         if (view && window.Views && window.Views[view]) location.hash = '#/' + view;
         else toast(C.modules[v].name + ' 콘텐츠는 다음 버전에서 열려요');
         break;
       }
-      case 'soon': toast(v + ' 화면은 다음 버전에서 열려요'); break;
-      case 'badges': location.hash = '#/badges'; break;
       case 'install':
         if (deferredPrompt) {
           deferredPrompt.prompt();
@@ -404,7 +412,27 @@
 
   window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
   // 레벨업 팝업이 캐릭터 그림을 그릴 때 사용
-  window.App = { avatarOpts: avatarOpts, refresh: () => { if (route().name === 'home' || route().name === 'badges') render(); } };
+  // 캐릭터 그림 + 바로 아래 닉네임 (코칭·AI 코치 등 다른 화면에서 함께 씀)
+  const figure = (w) => '<span class="figname">' + Avatar.svg(avatarOpts(), w) + (st.name ? '<span>' + esc(st.name) + '</span>' : '') + '</span>';
+  // 닉네임·캐릭터·수업 정보를 읽고 쓰는 유일한 통로 (나중에 로그인 계정과 연결할 때 이 두 함수만 쓰면 됨)
+  function getProfile() {
+    return { name: st.name, avatar: Object.assign({}, st.avatar), school: st.school, year: st.year, sem: st.sem, course: st.course, done: st.done };
+  }
+  function setProfile(p) {
+    p = p || {};
+    if (typeof p.name === 'string') st.name = p.name.slice(0, 10);
+    if (p.avatar) st.avatar = cleanAvatar(p.avatar);
+    if (C.schools.some((s) => s.id === p.school)) st.school = p.school;
+    if (C.years.includes(p.year)) st.year = p.year;
+    if (C.semesters.includes(p.sem)) st.sem = p.sem;
+    if (C.courses.some((c) => c.id === p.course)) st.course = p.course;
+    if (typeof p.done === 'boolean') st.done = p.done;
+    save(); render();
+  }
+  window.App = { figure: figure, getProfile: getProfile, setProfile: setProfile, avatarOpts: avatarOpts, shell: shell, profileCard: profileCard, refresh: (all) => { if (all || route().name === 'home' || route().name === 'badges') render(); },
+    // 로그인이 끊겼을 때 / 임시 비밀번호로 들어왔을 때 (js/cloud.js에서 부름)
+    needLogin: () => { const t = st.role === 'teacher'; st.role = 'student'; st.preview = false; history.replaceState(null, '', location.pathname + location.search); go(t ? 'tlogin' : 'slogin'); toast('다시 로그인해 주세요'); },
+    needNewPw: () => { history.replaceState(null, '', location.pathname + location.search); go('spw'); } };
   render();
 
   // ---------- 오프라인 지원(서비스 워커) ----------

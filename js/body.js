@@ -317,7 +317,7 @@
     let showId = last ? last.id : null;
 
     root.innerHTML =
-      '<div class="note" style="border-color:#2EC4A0">사진과 수치는 이 휴대폰 안에서만 처리·저장되고 외부로 보내지 않아요.</div>' +
+      '<div class="note" style="border-color:#2EC4A0">' + (window.Cloud && window.Cloud.student() ? '사진은 이 휴대폰 안에서만 처리하고 저장하지 않아요. ' + esc(window.Cloud.where()) : '사진과 수치는 이 휴대폰 안에서만 처리·저장되고 외부로 보내지 않아요.') + '</div>' +
       '<section class="card"><h2 class="h2">① 체성분 결과지 등록</h2>' +
       '<div class="grid2 btns">' +
       '<label class="pill up"><input type="file" accept="image/*" capture="environment" data-up="img" hidden>📷 카메라로 촬영</label>' +
@@ -492,5 +492,6 @@
 
   window.Views = window.Views || {};
   window.Views.body = { title: '체성분 분석실', render: function (root) { U.subHeader('체성분 분석실', '#/home'); render(U.body()); } };
+  window.BodyLine = line; // 교수자의 학생 기록 화면에서 함께 씀
   window.BodyAnalyze = analyze; // 점검용
 })();

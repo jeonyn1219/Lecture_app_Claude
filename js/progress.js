@@ -137,22 +137,22 @@
   window.Views.badges = {
     title: '레벨 · 뱃지',
     render: function () {
-      U.subHeader('레벨 · 뱃지', '#/home');
+      // 홈과 같은 틀(위: 로고·수업, 아래: 메뉴) 안에 그림
+      if (window.App && window.App.shell) window.App.shell('badges'); else U.subHeader('레벨 · 뱃지', '#/home');
       const box = U.body(), i = info();
       const got = BADGES.filter((b) => i.badges[b[0]]).length;
-      let h = '<div class="card"><div style="display:flex;align-items:baseline;justify-content:space-between"><span class="big-num">Lv.' + i.level + '</span><span class="hint">' + (i.next ? i.xp + ' / ' + i.next + ' XP' : i.xp + ' XP · 최고 레벨') + '</span></div>' +
-        '<div class="xp" style="margin-top:8px"><i style="width:' + i.pct + '%"></i></div>' +
-        '<p class="hint" style="margin:8px 0 0">' + (i.next ? '다음 레벨까지 ' + (i.next - i.xp) + ' XP' : '최고 레벨에 도달했어요!') + '</p></div>';
-      h += '<div class="card"><h2 class="h2">XP 얻는 방법</h2><table class="tb"><tr><th>활동</th><th>XP</th><th>횟수</th></tr>' +
-        Object.keys(RULES).map((k) => '<tr><td>' + U.esc(RULES[k].name) + '</td><td>+' + RULES[k].xp + '</td><td>' + U.esc(RULES[k].when) + '</td></tr>').join('') + '</table>' +
-        '<p class="hint">레벨 소품: Lv.2 헤어밴드 · Lv.3 운동화 · Lv.4 스마트워치 · Lv.5 메달</p>' +
-        '<p class="hint">레벨 기준: ' + LEVELS.map((t, n) => 'Lv.' + (n + 1) + ' ' + t + ' XP').join(' · ') + '</p></div>';
-      h += '<div class="card"><h2 class="h2">뱃지 <small class="hint">' + got + ' / ' + BADGES.length + '</small></h2><div class="bgrid">' +
+      const gear = [['기본 과잠', '']].concat([2, 3, 4, 5].map((n) => [GEAR_INFO[n][1], GEAR_INFO[n][2]]));
+      let h = window.App && window.App.profileCard ? window.App.profileCard() : '';
+      h += '<div class="card"><h2 class="h2">나의 뱃지 <small class="hint">' + got + ' / ' + BADGES.length + '</small></h2><div class="bgrid">' +
         BADGES.map((b) => {
           const on = i.badges[b[0]];
-          return '<div class="bdg' + (on ? ' on' : '') + '"><div class="bic" style="background:' + (on ? b[5] : '#EEF0F6') + '">' + U.icon(b[4], on ? '#23264A' : '#A6AAC4') + '</div>' +
+          return '<div class="bdg' + (on ? ' on' : '') + '"><div class="bic" style="background:' + (on ? b[5] : '#fff') + '">' + U.icon(b[4], on ? '#23264A' : '#7A7F9E') + '</div>' +
             '<div class="bn">' + U.esc(b[1]) + '</div><div class="bd">' + (on ? U.esc(on) + ' 획득' : U.esc(b[2])) + '</div></div>';
         }).join('') + '</div></div>';
+      h += '<div class="card"><h2 class="h2">레벨별 소품</h2><table class="tb">' +
+        LEVELS.map((t, n) => '<tr><td>' + (i.level > n ? '✅' : '🔒') + ' Lv.' + (n + 1) + '</td><td>' + U.esc(gear[n][0]) + '</td><td>' + t + ' XP</td></tr>').join('') + '</table></div>';
+      h += '<div class="card"><h2 class="h2">경험치 받는 방법</h2><table class="tb"><tr><th>활동</th><th>XP</th><th>횟수</th></tr>' +
+        Object.keys(RULES).map((k) => '<tr><td>' + U.esc(RULES[k].name) + '</td><td>+' + RULES[k].xp + '</td><td>' + U.esc(RULES[k].when) + '</td></tr>').join('') + '</table></div>';
       box.innerHTML = h;
     }
   };
