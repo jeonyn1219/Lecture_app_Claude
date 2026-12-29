@@ -1,0 +1,303 @@
+/* =========================================================
+   학생용 화면 흐름: 학교 → 학기 → 교과목 → 캐릭터 → 홈
+   - 학생이 고른 값은 이 기기 안(localStorage)에만 저장됩니다.
+   ========================================================= */
+(function () {
+  const C = window.APP_CONFIG;
+  const KEY = 'esa.profile.v1';
+  const ORDER = ['school', 'term', 'course', 'avatar', 'home'];
+  const HEX = /^#[0-9A-Fa-f]{6}$/;
+
+  const DEFAULT_AVATAR = {
+    gender: 'f', skin: '#FFD9B8', hair: '#3A2E2A', hairStyle: 'bob',
+    eyes: 'round', mouth: 'smile', blush: true, acc: 'none', art: '2d'
+  };
+
+  // ---------- 저장·불러오기 ----------
+  function load() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (raw && typeof raw === 'object') return raw;
+    } catch (e) { /* 저장값이 깨졌으면 새로 시작 */ }
+    return null;
+  }
+  function save() {
+    const p = { school: st.school, year: st.year, sem: st.sem, course: st.course, name: st.name, avatar: st.avatar, done: st.done };
+    try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (e) { /* 저장 공간 없음 */ }
+  }
+  function cleanAvatar(a) {
+    const o = Object.assign({}, DEFAULT_AVATAR, a || {});
+    const A = C.avatarOptions;
+    const ok = (v, list) => list.some((x) => x[0] === v);
+    if (!ok(o.gender, A.genders)) o.gender = DEFAULT_AVATAR.gender;
+    if (!HEX.test(o.skin)) o.skin = DEFAULT_AVATAR.skin;
+    if (!HEX.test(o.hair)) o.hair = DEFAULT_AVATAR.hair;
+    if (!ok(o.hairStyle, A.hairStyles[o.gender])) o.hairStyle = A.hairStyles[o.gender][0][0];
+    if (!ok(o.eyes, A.eyes)) o.eyes = DEFAULT_AVATAR.eyes;
+    if (!ok(o.mouth, A.mouths)) o.mouth = DEFAULT_AVATAR.mouth;
+    if (!ok(o.acc, A.accs)) o.acc = DEFAULT_AVATAR.acc;
+    if (!ok(o.art, A.arts)) o.art = DEFAULT_AVATAR.art;
+    o.blush = o.blush !== false;
+    return o;
+  }
+
+  const saved = load() || {};
+  const st = {
+    school: C.schools.some((s) => s.id === saved.school) ? saved.school : null,
+    year: C.years.includes(saved.year) ? saved.year : C.defaultYear,
+    sem: C.semesters.includes(saved.sem) ? saved.sem : C.defaultSemester,
+    course: C.courses.some((c) => c.id === saved.course) ? saved.course : null,
+    name: typeof saved.name === 'string' ? saved.name.slice(0, 10) : '',
+    avatar: cleanAvatar(saved.avatar),
+    done: !!saved.done,
+    tab: 'basic',
+    screen: 'school'
+  };
+  if (st.done && st.school && st.course) st.screen = 'home';
+
+  // ---------- 도우미 ----------
+  const app = document.getElementById('app');
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const school = () => C.schools.find((s) => s.id === st.school);
+  const course = () => C.courses.find((c) => c.id === st.course);
+  const icon = (d, stroke, fill) => '<svg width="24" height="24" viewBox="0 0 24 24" fill="' + (fill || 'none') + '" stroke="' + (stroke || '#23264A') + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>';
+  function avatarOpts() {
+    const s = school();
+    return Object.assign({}, st.avatar, { jacket: s ? s.color : '#0E6B3A', initials: s ? s.ini : 'K' });
+  }
+  function canNext() {
+    return (st.screen === 'school' && !!school()) || st.screen === 'term' || (st.screen === 'course' && !!course()) || st.screen === 'avatar';
+  }
+  function go(screen) {
+    st.screen = screen;
+    render();
+    window.scrollTo(0, 0);
+  }
+  let toastTimer;
+  function toast(msg) {
+    let t = document.querySelector('.toast');
+    if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  // ---------- 화면 그리기 ----------
+  function topbar() {
+    const idx = ORDER.indexOf(st.screen);
+    let h = '<div class="topbar">';
+    if (idx > 0) h += '<button class="back" data-act="back" aria-label="이전 단계">' + icon('M15 5l-7 7 7 7', '#23264A').replace('stroke-width="2.2"', 'stroke-width="3"') + '</button>';
+    h += '<div class="steps" aria-hidden="true">' + [0, 1, 2, 3].map((i) => '<span class="' + (i <= idx ? 'on' : '') + '"></span>').join('') + '</div>';
+    h += '<div class="j" style="font-size:14px">' + (idx + 1) + ' / 4</div></div>';
+    return h;
+  }
+  function nextBtn(label) {
+    return '<button class="big" data-act="next" aria-disabled="' + (canNext() ? 'false' : 'true') + '">' + label + '</button>';
+  }
+
+  function vSchool() {
+    return topbar() + '<main class="screen">' +
+      '<div><h1>어느 학교 학생인가요?</h1><div class="sub">학교를 고르면 그 학교 색 과잠을 입고 시작해요.</div></div>' +
+      '<div class="grid2">' + C.schools.map((s) =>
+        '<button class="school' + (st.school === s.id ? ' on' : '') + '" data-act="school" data-v="' + s.id + '" aria-pressed="' + (st.school === s.id) + '">' +
+        '<div class="badge" style="background:' + s.color + '">' + esc(s.ini) + '</div><div class="j" style="font-size:18px">' + esc(s.name) + '</div></button>'
+      ).join('') + '</div>' +
+      '<div class="hint">학교 색은 임시값입니다. 공식 색상 확인 후 바꿉니다.</div>' +
+      nextBtn('다음') + '</main>';
+  }
+
+  function vTerm() {
+    const s = school();
+    return topbar() + '<main class="screen">' +
+      '<div><h1>몇 학기 수업인가요?</h1><div class="sub">' + esc(s ? s.name : '') + '</div></div>' +
+      '<div><div class="lbl" style="margin-bottom:8px">년도</div><div class="row">' +
+      C.years.map((y) => '<button class="pill' + (st.year === y ? ' on' : '') + '" style="flex:1" data-act="year" data-v="' + y + '" aria-pressed="' + (st.year === y) + '">' + y + '년</button>').join('') +
+      '</div></div>' +
+      '<div><div class="lbl" style="margin-bottom:8px">학기</div><div class="grid2" style="gap:10px">' +
+      C.semesters.map((m) => '<button class="pill' + (st.sem === m ? ' on' : '') + '" data-act="sem" data-v="' + esc(m) + '" aria-pressed="' + (st.sem === m) + '">' + esc(m) + '</button>').join('') +
+      '</div></div>' +
+      nextBtn('다음') + '</main>';
+  }
+
+  function vCourse() {
+    const s = school();
+    return topbar() + '<main class="screen" style="gap:12px">' +
+      '<div><h1>어떤 수업인가요?</h1><div class="sub">' + esc(s ? s.name : '') + ' · ' + esc(st.year + '년 ' + st.sem) + '</div></div>' +
+      C.courses.map((c) =>
+        '<button class="course' + (st.course === c.id ? ' on' : '') + '" data-act="course" data-v="' + c.id + '" aria-pressed="' + (st.course === c.id) + '">' +
+        '<span class="n">' + esc(c.name) + '</span><span class="c">' + c.mods.map((k) => esc(C.modules[k].name)).join(' · ') + '</span></button>'
+      ).join('') +
+      '<div class="hint">앞으로는 교수자가 등록한 수업만 보이게 됩니다.</div>' +
+      nextBtn('다음') + '</main>';
+  }
+
+  function optRow(label, key, list, isSwatch) {
+    const cur = st.avatar[key];
+    const btns = list.map(([v, l]) => isSwatch
+      ? '<button class="sw' + (cur === v ? ' on' : '') + '" style="background:' + v + '" aria-label="' + esc(l) + '" aria-pressed="' + (cur === v) + '" data-act="av" data-k="' + key + '" data-v="' + v + '"></button>'
+      : '<button class="pill' + (cur === v ? ' on' : '') + '" aria-pressed="' + (cur === v) + '" data-act="av" data-k="' + key + '" data-v="' + v + '">' + esc(l) + '</button>'
+    ).join('');
+    return '<div class="row"><div class="lbl">' + label + '</div>' + btns + '</div>';
+  }
+
+  function vAvatar() {
+    const A = C.avatarOptions;
+    const o = avatarOpts();
+    const a = st.avatar;
+    let panel = '';
+    if (st.tab === 'basic') {
+      panel = '<div class="row"><label class="lbl" for="nick">닉네임</label><input id="nick" type="text" maxlength="10" autocomplete="off" placeholder="10자 이내" value="' + esc(st.name) + '"></div>' +
+        optRow('성별', 'gender', A.genders) + optRow('피부', 'skin', A.skins, true) + optRow('그림체', 'art', A.arts);
+    } else if (st.tab === 'face') {
+      panel = optRow('눈', 'eyes', A.eyes) + optRow('입', 'mouth', A.mouths) +
+        '<div class="row"><div class="lbl">볼터치</div><button class="pill' + (a.blush ? ' on' : '') + '" data-act="blush" aria-pressed="' + a.blush + '">' + (a.blush ? '켜짐' : '꺼짐') + '</button></div>';
+    } else if (st.tab === 'hair') {
+      panel = optRow('스타일', 'hairStyle', A.hairStyles[a.gender]) + optRow('색', 'hair', A.hairColors, true);
+    } else {
+      panel = '<div class="lbl">액세서리</div><div class="tabs">' +
+        A.accs.map(([v, l]) => '<button class="pill' + (a.acc === v ? ' on' : '') + '" aria-pressed="' + (a.acc === v) + '" data-act="av" data-k="acc" data-v="' + v + '">' + esc(l) + '</button>').join('') + '</div>' +
+        '<div class="hint">과잠은 선택한 학교 색과 이니셜로 자동으로 입혀져요. 모자·헤어밴드도 학교 색을 따릅니다.</div>';
+    }
+    const tabs = [['basic', '기본'], ['face', '얼굴'], ['hair', '헤어'], ['fashion', '패션']];
+    return topbar() + '<main class="screen" style="gap:12px;padding-top:14px">' +
+      '<h1 style="font-size:26px">나의 캐릭터 꾸미기</h1>' +
+      '<div class="stage"><div class="ground"></div>' +
+      '<div class="tag name" id="nameTag">' + esc(st.name || '이름을 지어주세요') + '</div>' +
+      '<div class="tag jk" style="background:' + o.jacket + '">' + esc(o.initials) + ' 과잠</div>' +
+      '<div class="fig">' + Avatar.svg(o, 170) + '</div></div>' +
+      '<div class="tabs" role="tablist" aria-label="꾸미기 항목">' +
+      tabs.map(([v, l]) => '<button role="tab" class="pill' + (st.tab === v ? ' on' : '') + '" aria-selected="' + (st.tab === v) + '" data-act="tab" data-v="' + v + '">' + l + '</button>').join('') + '</div>' +
+      '<div class="panel" role="tabpanel">' + panel + '</div>' +
+      nextBtn(st.done ? '저장하고 홈으로' : '모험 시작!') + '</main>';
+  }
+
+  function vHome() {
+    const s = school(), c = course();
+    const o = avatarOpts();
+    const mods = c ? c.mods : [];
+    let h = '<main class="screen" style="gap:12px;padding-top:16px">';
+    h += '<button class="chip" data-act="restart" style="background:' + o.jacket + '" aria-label="학교·학기·수업 바꾸기">' +
+      esc((s ? s.short : '') + ' · ' + st.year + '-' + st.sem + ' · ' + (c ? c.name : '')) +
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>';
+    h += '<div class="me"><div class="pic">' + Avatar.svg(o, 86) + '</div><div class="info">' +
+      '<div class="j" style="font-size:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(st.name || '이름을 지어주세요') + '</div>' +
+      '<div class="hint">Lv.1 · XP 0/100</div><div class="xp"><i></i></div>' +
+      '<div class="j hint">첫 퀘스트를 깨고 뱃지를 모아요</div></div></div>';
+
+    if (mods.includes('habit')) {
+      h += '<div class="dark"><div class="j" style="display:flex;justify-content:space-between;font-size:15px"><span>이번 주 운동 실천</span><span style="color:#FFC93C">0 / ' + C.weeklyGoalMin + '분</span></div>' +
+        '<div class="week">' + ['월', '화', '수', '목', '금', '토', '일'].map((d) => '<span>' + d + '</span>').join('') + '</div>' +
+        '<div style="font-size:12px;color:#D6D9F2">목표: 주 150분 이상 중강도 신체활동 (WHO, 2020)</div></div>';
+    } else if (c && c.quest) {
+      h += '<div class="dark quest"><div class="ic2">' + icon('M4 21V4h11l-1.5 4L15 12H4', '#23264A') + '</div>' +
+        '<div style="flex:1"><div class="j" style="font-size:13px;color:#FFC93C">오늘의 퀘스트</div><div style="font-size:14px">' + esc(c.quest) + '</div></div></div>';
+    }
+
+    h += '<div class="grid2">' + mods.map((k, i) => {
+      const m = C.modules[k];
+      const wide = mods.length % 2 === 1 && i === mods.length - 1;
+      return '<button class="tile' + (wide ? ' wide' : '') + '" style="background:' + m.bg + '" data-act="mod" data-v="' + k + '">' +
+        '<div class="ic">' + icon(m.icon) + '</div><div class="n">' + esc(m.name) + '</div><div class="d">' + esc(m.desc) + '</div></button>';
+    }).join('') + '</div>';
+    if (c && c.note) h += '<div class="note">' + esc(c.note) + '</div>';
+    h += installCard();
+    h += '<div class="foot">v' + C.version + ' · 기록은 이 기기에만 저장됩니다</div>';
+    h += '</main>';
+    h += '<nav class="bottom" aria-label="하단 메뉴">' +
+      '<button class="on" data-act="nav-home" aria-current="page">' + icon('M3 11l9-7 9 7v9H3z', '#23264A', '#FFC93C') + '홈</button>' +
+      '<button data-act="soon" data-v="퀴즈">' + icon('M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z', '#5A5F8C') + '퀴즈</button>' +
+      '<button data-act="soon" data-v="뱃지">' + icon('M8 3l2 6M16 3l-2 6M18 15a6 6 0 1 1-12 0a6 6 0 1 1 12 0', '#5A5F8C') + '뱃지</button>' +
+      '<button data-act="edit">' + icon('M16 8a4 4 0 1 1-8 0a4 4 0 1 1 8 0M4 21a8 8 0 0 1 16 0', '#5A5F8C') + '내 캐릭터</button>' +
+      '</nav>';
+    return h;
+  }
+
+  // ---------- 홈 화면 설치 안내 ----------
+  let deferredPrompt = null;
+  const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function installCard() {
+    if (isStandalone()) return '';
+    if (deferredPrompt) {
+      return '<div class="install"><div style="flex:1">홈 화면에 앱으로 설치하면 더 빠르게 열 수 있어요.</div><button class="pill" data-act="install">설치</button></div>';
+    }
+    if (isIOS()) {
+      return '<div class="install"><div style="flex:1">아이폰: 아래 <b>공유</b> 버튼 → <b>홈 화면에 추가</b>를 누르면 앱처럼 설치돼요.</div></div>';
+    }
+    return '';
+  }
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (st.screen === 'home') render();
+  });
+  window.addEventListener('appinstalled', () => { deferredPrompt = null; toast('설치가 끝났어요!'); if (st.screen === 'home') render(); });
+
+  // ---------- 그리기 ----------
+  function render() {
+    const v = { school: vSchool, term: vTerm, course: vCourse, avatar: vAvatar, home: vHome }[st.screen];
+    app.innerHTML = v();
+    const nick = document.getElementById('nick');
+    if (nick) {
+      nick.addEventListener('input', () => {
+        st.name = nick.value.slice(0, 10);
+        const tag = document.getElementById('nameTag');
+        if (tag) tag.textContent = st.name || '이름을 지어주세요';
+        save();
+      });
+    }
+  }
+
+  // ---------- 버튼 동작 ----------
+  app.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
+    const act = b.dataset.act, v = b.dataset.v;
+    const idx = ORDER.indexOf(st.screen);
+    switch (act) {
+      case 'school': st.school = v; save(); render(); break;
+      case 'year': st.year = v; save(); render(); break;
+      case 'sem': st.sem = v; save(); render(); break;
+      case 'course': st.course = v; save(); render(); break;
+      case 'back': go(ORDER[Math.max(0, idx - 1)]); break;
+      case 'next':
+        if (!canNext()) {
+          toast(st.screen === 'school' ? '학교를 먼저 골라 주세요' : '수업을 먼저 골라 주세요');
+          break;
+        }
+        if (st.screen === 'avatar') { st.done = true; save(); }
+        go(ORDER[idx + 1]);
+        break;
+      case 'tab': st.tab = v; render(); break;
+      case 'av': {
+        const k = b.dataset.k;
+        st.avatar[k] = v;
+        if (k === 'gender') st.avatar.hairStyle = C.avatarOptions.hairStyles[v][0][0];
+        save(); render();
+        break;
+      }
+      case 'blush': st.avatar.blush = !st.avatar.blush; save(); render(); break;
+      case 'restart': go('school'); break;
+      case 'edit': st.tab = 'basic'; go('avatar'); break;
+      case 'nav-home': window.scrollTo(0, 0); break;
+      case 'mod': toast(C.modules[v].name + ' 콘텐츠는 다음 버전에서 열려요'); break;
+      case 'soon': toast(v + ' 화면은 다음 버전에서 열려요'); break;
+      case 'install':
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          deferredPrompt.userChoice.finally(() => { deferredPrompt = null; render(); });
+        }
+        break;
+    }
+  });
+
+  render();
+
+  // ---------- 오프라인 지원(서비스 워커) ----------
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => { /* 지원 안 되면 그냥 웹으로 동작 */ });
+    });
+  }
+})();

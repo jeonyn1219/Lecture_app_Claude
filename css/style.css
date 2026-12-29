@@ -1,0 +1,155 @@
+/* 시안 A · 파스텔 스티커 */
+:root {
+  --ink: #23264A;
+  --ink2: #4A4F7A;
+  --bg: #EEF4FF;
+  --accent: #FFC93C;
+  --mint: #2EC4A0;
+  --coral: #FF6F59;
+  --violet: #8C7BFF;
+  --off: #D6D9E8;
+  --j: 'Jua', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --b: 'Gowun Dodum', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: #DCE6F8;
+  font-family: var(--b);
+  color: var(--ink);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--violet); outline-offset: 2px; }
+.j { font-family: var(--j); font-weight: 400; }
+
+#app {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  padding-top: env(safe-area-inset-top);
+}
+.screen { flex: 1; padding: 18px; display: flex; flex-direction: column; gap: 16px; }
+h1 { margin: 0; font-family: var(--j); font-weight: 400; font-size: 28px; line-height: 1.25; }
+.sub { font-size: 14px; margin-top: 4px; }
+.hint { font-size: 12px; color: var(--ink2); }
+.lbl { font-family: var(--j); font-size: 16px; }
+
+/* 상단 진행 표시 */
+.topbar { padding: 16px 18px 0; display: flex; align-items: center; gap: 12px; }
+.steps { flex: 1; display: flex; gap: 6px; }
+.steps span { flex: 1; height: 10px; border-radius: 6px; border: 2px solid var(--ink); background: #fff; }
+.steps span.on { background: var(--mint); }
+.back { width: 44px; height: 44px; border-radius: 14px; border: 3px solid var(--ink); background: #fff; display: flex; align-items: center; justify-content: center; padding: 0; }
+
+/* 버튼 */
+.big {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 56px; width: 100%;
+  border: 3px solid var(--ink); border-radius: 20px; box-shadow: 0 5px 0 var(--ink);
+  background: var(--accent); font-family: var(--j); font-size: 20px;
+  margin-top: auto; margin-bottom: calc(18px + env(safe-area-inset-bottom));
+}
+.big:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
+.big[aria-disabled="true"] { background: var(--off); }
+.pill {
+  min-height: 44px; padding: 0 14px; border-radius: 22px;
+  border: 3px solid var(--ink); background: #fff;
+  font-family: var(--j); font-size: 15px;
+}
+.pill.on { background: var(--accent); box-shadow: 0 3px 0 var(--ink); }
+.sw { width: 44px; height: 44px; border-radius: 50%; padding: 0; border: 3px solid #fff; box-shadow: 0 0 0 2px var(--off); }
+.sw.on { border: 4px solid var(--ink); box-shadow: none; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.row > .lbl { width: 56px; flex: none; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+
+/* 학교 카드 */
+.school {
+  background: #fff; border: 3px solid var(--ink); border-radius: 22px; box-shadow: 0 5px 0 var(--ink);
+  padding: 16px 10px; display: flex; flex-direction: column; align-items: center; gap: 10px;
+}
+.school.on { border: 4px solid var(--coral); background: #FFF8E6; }
+.badge {
+  width: 72px; height: 72px; border-radius: 50%; border: 3px solid var(--ink);
+  display: flex; align-items: center; justify-content: center; color: #fff; font-family: var(--j); font-size: 30px;
+}
+
+/* 교과목 */
+.course {
+  text-align: left; background: #fff; border: 3px solid var(--ink); border-radius: 18px;
+  padding: 10px 14px; display: flex; flex-direction: column; gap: 3px;
+}
+.course.on { background: #FFF1C7; box-shadow: 0 4px 0 var(--ink); }
+.course .n { font-family: var(--j); font-size: 18px; }
+.course .c { font-size: 12px; color: var(--ink2); }
+
+/* 캐릭터 */
+.stage {
+  position: relative; background: #fff; border: 3px solid var(--ink); border-radius: 26px; box-shadow: 0 5px 0 var(--ink);
+  height: 230px; display: flex; align-items: flex-end; justify-content: center; overflow: hidden;
+}
+.stage .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 48px; background: #D9F6EE; border-top: 3px dashed var(--mint); }
+.stage .fig { position: relative; padding-bottom: 4px; }
+.tag { position: absolute; top: 12px; font-family: var(--j); border-radius: 12px; padding: 3px 12px; font-size: 15px; }
+.tag.name { left: 14px; background: var(--ink); color: #fff; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tag.jk { right: 14px; color: #fff; border: 2px solid var(--ink); font-size: 13px; }
+.tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.tabs .pill { padding: 0; }
+.panel { background: #fff; border: 3px solid var(--ink); border-radius: 20px; padding: 12px 14px; display: flex; flex-direction: column; gap: 12px; min-height: 220px; }
+.panel input[type=text] {
+  flex: 1; min-width: 0; height: 44px; border: 3px solid var(--ink); border-radius: 14px; padding: 0 12px; font-size: 16px; background: #fff;
+}
+
+/* 홈 */
+.chip {
+  align-self: flex-start; display: flex; align-items: center; gap: 8px; color: #fff;
+  border: 3px solid var(--ink); border-radius: 16px; padding: 6px 12px; font-family: var(--j); font-size: 14px;
+}
+.me { display: flex; align-items: center; gap: 12px; background: #fff; border: 3px solid var(--ink); border-radius: 24px; box-shadow: 0 4px 0 var(--ink); padding: 6px 14px 6px 6px; }
+.me .pic { width: 96px; height: 104px; border-radius: 18px; background: #D9F6EE; display: flex; align-items: flex-end; justify-content: center; overflow: hidden; flex: none; }
+.me .info { flex: 1; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.xp { height: 12px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; overflow: hidden; }
+.xp i { display: block; width: 8%; height: 100%; background: var(--mint); }
+.dark { background: var(--ink); color: #fff; border-radius: 20px; padding: 12px 14px; }
+.quest { display: flex; align-items: center; gap: 12px; }
+.quest .ic2 { width: 40px; height: 40px; flex: none; border-radius: 12px; background: var(--accent); display: flex; align-items: center; justify-content: center; }
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin: 8px 0; }
+.week span { height: 30px; border-radius: 9px; background: #3B3F66; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+.tile {
+  display: flex; flex-direction: column; gap: 6px; text-align: left;
+  border: 3px solid var(--ink); border-radius: 22px; box-shadow: 0 5px 0 var(--ink); padding: 14px;
+}
+.tile:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
+.tile.wide { grid-column: span 2; }
+.tile .ic { width: 44px; height: 44px; border-radius: 14px; background: #fff; border: 3px solid var(--ink); display: flex; align-items: center; justify-content: center; }
+.tile .n { font-family: var(--j); font-size: 19px; }
+.tile .d { font-size: 13px; line-height: 1.35; }
+.note { font-size: 13px; background: #fff; border: 3px dashed var(--violet); border-radius: 16px; padding: 10px 12px; }
+.install { display: flex; align-items: center; gap: 10px; background: #fff; border: 3px solid var(--ink); border-radius: 18px; padding: 10px 12px; font-size: 14px; }
+.install .pill { flex: none; background: var(--mint); color: #fff; }
+
+nav.bottom {
+  position: sticky; bottom: 0; display: flex; justify-content: space-around; background: #fff;
+  border-top: 3px solid var(--ink); padding: 8px 8px calc(10px + env(safe-area-inset-bottom));
+}
+nav.bottom button {
+  background: none; border: none; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  font-family: var(--j); font-size: 12px; color: #5A5F8C; min-width: 56px; min-height: 44px; justify-content: center;
+}
+nav.bottom button.on { color: var(--ink); }
+
+/* 알림 */
+.toast {
+  position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  background: var(--ink); color: #fff; font-family: var(--j); padding: 10px 16px; border-radius: 14px;
+  max-width: 90vw; text-align: center; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 10;
+}
+.toast.show { opacity: 1; }
+.foot { text-align: center; font-size: 11px; color: var(--ink2); padding: 4px 0 8px; }
