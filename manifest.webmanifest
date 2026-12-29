@@ -1,7 +1,7 @@
 {
-  "name": "운동과학 실험실",
-  "short_name": "운동과학",
-  "description": "대학 운동과학 수업용 학습 앱",
+  "name": "나의 강의실",
+  "short_name": "나의 강의실",
+  "description": "수업이 즐거워지는 나만의 학습 공간에서 레벨 업!",
   "lang": "ko",
   "id": "./",
   "start_url": "./",

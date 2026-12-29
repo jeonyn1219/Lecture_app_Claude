@@ -59,6 +59,16 @@
     g.putImageData(d, 0, 0);
     return c;
   }
+  // 위쪽 일부(비율 r)를 잘라 가로 3200px 정도로 확대
+  function zoomTop(src, r) {
+    const sc = Math.max(1.5, 3200 / src.width);
+    const c = document.createElement('canvas');
+    c.width = Math.round(src.width * sc); c.height = Math.round(src.height * r * sc);
+    const g = c.getContext('2d');
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(src, 0, 0, src.width, src.height * r, 0, 0, c.width, c.height);
+    return c;
+  }
   function fileToImage(file) {
     return new Promise((ok, no) => { const u = URL.createObjectURL(file); const im = new Image(); im.onload = () => { URL.revokeObjectURL(u); ok(im); }; im.onerror = no; im.src = u; });
   }
@@ -85,14 +95,14 @@
   // ---------- 인식된 글자에서 숫자 찾기 ----------
   const LABELS = {
     weight: [/(?<!(적\s*정|권\s*장|표\s*준|현\s*재)\s*)체\s*중(?!\s*(조\s*절|대\s*비|기\s*준))/, /(?<!ideal\s)weight(?!\s*control)/i],
-    smm: [/골\s*격\s*근\s*량?/, /skeletal\s*muscle/i, /\bSMM\b/],
+    smm: [/[골굴클글]\s*격\s*근\s*량?(?!\s*[-·.ㆍ‧,]?\s*[지시]\s*방)/, /격\s*근\s*량/, /skeletal\s*muscle/i, /\bSMM\b/],
     fat: [/체\s*지\s*방\s*량/, /body\s*fat\s*mass/i],
-    pbf: [/체\s*지\s*방\s*률/, /percent\s*body\s*fat/i, /\bPBF\b/],
+    pbf: [/체\s*지\s*방\s*[률륭를율뮬]/, /percent\s*body\s*fat/i, /\bPBF\b/],
     bmi: [/B\.?\s*M\.?\s*I/i, /신체\s*질량\s*지수/],
     whr: [/복\s*부\s*(비\s*만\s*율|지\s*방\s*률)/, /허리\s*엉덩이/, /WHR/i],
     waist: [/허\s*리\s*둘\s*레/, /복\s*부\s*둘\s*레/],
     vfl: [/내\s*장\s*지\s*방\s*레\s*벨/, /visceral\s*fat\s*level/i],
-    bmr: [/기\s*초\s*대\s*사\s*량/, /\bBMR\b/i],
+    bmr: [/기\s*초\s*대\s*사\s*량/, /기\s*초\s*대\s*사/, /기\s*초(?=\s+\d{3,4}\b)/, /\bBMR\b/i],
     ecw: [/세\s*포\s*외\s*수\s*분\s*비/, /ECW/i],
     pha: [/위\s*상\s*각/, /phase\s*angle/i],
     ra: [/오\s*른\s*팔/, /right\s*arm/i], la: [/왼\s*팔/, /left\s*arm/i], tr: [/몸\s*통/, /trunk/i],
@@ -129,11 +139,42 @@
       }
     });
     // 키·나이·성별·측정일
-    const h = text.match(/(?:신\s*장|키|height)[^\d]{0,40}?(1[2-9]\d(?:\.\d)?)/i); if (h) out.height = Number(h[1]);
-    const a = text.match(/(?:연\s*령|나\s*이|age)[^\d]{0,40}?\b([1-9]\d)\b/i); if (a) out.age = Number(a[1]);
-    if (/여\s*자|여\s*성|female/i.test(text)) out.sex = 'f'; else if (/남\s*자|남\s*성|\bmale/i.test(text)) out.sex = 'm';
+    Object.assign(out, headerRow(text));
+    if (out.height == null) { const h = text.match(/(?:신\s*장|키|height)[^\d\n]{0,12}(1[2-9]\d(?:\.\d)?)(?![\d.])/i); if (h) out.height = Number(h[1]); }
+    if (out.age == null) { const a = text.match(/(?:연\s*령|나\s*이|\bage)[^\d\n]{0,8}(?<![\d.])([1-9]\d)(?![\d.])/i); if (a) out.age = Number(a[1]); }
+    if (out.sex == null && /여\s*자|여\s*성|female/i.test(text)) out.sex = 'f'; else if (out.sex == null && /남\s*자|남\s*성|\bmale/i.test(text)) out.sex = 'm';
     const dt = text.match(/(20\d{2})[.\-\/]\s?(\d{1,2})[.\-\/]\s?(\d{1,2})/); if (dt) out.date = dt[1] + '-' + dt[2].padStart(2, '0') + '-' + dt[3].padStart(2, '0');
     return check(out);
+  }
+  // 결과지 맨 위 '회원번호 · 키 · 나이 · 성별 · 검사일' 줄: 항목 이름과 숫자가 다른 줄에 찍히는 경우가 많아
+  // 성별(여성/남성) 글자가 있는 줄에서 그 앞의 숫자들을 순서대로 읽음
+  function headerRow(text) {
+    const o = {};
+    const lines = text.split(/\n/);
+    for (const L of lines) {
+      const m = L.match(/(여\s*성|남\s*성|여\s*자|남\s*자|female|male)/i);
+      if (!m) continue;
+      const before = L.slice(0, m.index).replace(/(\d)\s+\.\s*(\d)/g, '$1.$2');
+      const toks = before.match(/\d+(?:\.\d+)?\s*(?:cm|om|em|㎝)?|\d+/gi) || [];
+      if (!toks.length) continue;
+      o.sex = /여|female/i.test(m[1]) ? 'f' : 'm';
+      const t = toks.map((x) => x.replace(/\s/g, ''));
+      // 나이: 성별 바로 앞의 1~2자리 숫자
+      const last = t[t.length - 1];
+      if (/^\d{1,2}$/.test(last) && +last >= 10 && +last <= 99) o.age = +last;
+      // 키: cm가 붙은 숫자 또는 120~219로 시작하는 숫자 (회원번호처럼 8자리 이상은 제외, 'cm'가 '00'으로 읽힌 경우 앞 3자리)
+      for (let i = t.length - (o.age ? 2 : 1); i >= 0; i--) {
+        const x = t[i].replace(/(cm|om|em|㎝)$/i, '');
+        const cm = x !== t[i];
+        let v = null;
+        if (/^1[2-9]\d(\.\d)?$/.test(x)) v = +x;
+        else if (/^1[2-9]\d(00|0)$/.test(x) || (cm && /^1[2-9]\d\d?$/.test(x))) v = +x.slice(0, 3);
+        else if (cm && /^[2-9]\d$/.test(x)) { v = 100 + +x; o._guess = ['height']; } // 앞의 '1'이 지워져 '62cm'로 읽힌 경우
+        if (v != null) { o.height = v; break; }
+      }
+      if (o.age || o.height) break;
+    }
+    return o;
   }
   // 서로 맞지 않는 값은 지움 (잘못 읽은 숫자가 그대로 저장되지 않도록)
   function check(o) {
@@ -151,6 +192,9 @@
       }
     }
     if (o.bmi && (o.bmi < 12 || o.bmi > 50)) delete o.bmi;
+    // 키를 못 읽었지만 체중·BMI가 있으면 키를 거꾸로 계산 (BMI = 체중 ÷ 키²)
+    if (!o.height && W && o.bmi) { const hc = Math.round(Math.sqrt(W / o.bmi) * 100); if (hc >= 120 && hc <= 219) { o.height = hc; o._calc = ['height']; } }
+    if (o.age != null && (o.age < 10 || o.age > 99)) delete o.age;
     if (o.ra && o.la && Math.max(o.ra, o.la) / Math.min(o.ra, o.la) > 1.5) { delete o.ra; delete o.la; }
     if (o.rl && o.ll && Math.max(o.rl, o.ll) / Math.min(o.rl, o.ll) > 1.5) { delete o.rl; delete o.ll; }
     return o;
@@ -289,7 +333,7 @@
     function formHtml(v, found) {
       const inp = (k, label, unit, step) => {
         const has = v[k] != null && v[k] !== '';
-        return '<label class="field' + (found && has ? ' found' : '') + '"><span>' + label + '</span><span class="inp"><input data-k="' + k + '" type="' + (k === 'date' ? 'date' : 'number') + '" inputmode="decimal" step="' + (step || 'any') + '" value="' + esc(has ? v[k] : '') + '"><em>' + unit + '</em></span></label>';
+        return '<label class="field' + (found && has ? ' found' : '') + '"><span>' + label + (found && has && (v._calc || []).includes(k) ? ' <small>(체중·BMI로 계산)</small>' : found && has && (v._guess || []).includes(k) ? ' <small>(꼭 확인)</small>' : '') + '</span><span class="inp"><input data-k="' + k + '" type="' + (k === 'date' ? 'date' : 'number') + '" inputmode="decimal" step="' + (step || 'any') + '" value="' + esc(has ? v[k] : '') + '"><em>' + unit + '</em></span></label>';
       };
       return (found ? '<p class="hint">자동으로 읽은 값은 <span class="found-dot"></span> 표시가 있어요. 결과지와 하나씩 비교해 틀린 숫자를 고친 뒤 저장하세요. 인식이 어려운 칸은 비어 있습니다.</p>' : '') +
         inp('date', '측정일', '') +
@@ -303,6 +347,8 @@
         '<button type="button" class="big" style="margin:8px 0 0" data-act="save">저장하고 분석하기</button>';
     }
     function openForm(v, found) {
+      // 사진·PDF로 새로 읽을 때는 지난 기록의 나이·키·성별이 남지 않게 새로 시작
+      if (found) draft = { date: draft.date, sex: '', age: '', height: '', _calc: [], _guess: [] };
       draft = Object.assign({}, draft, v);
       $('#form').hidden = false;
       $('#form').innerHTML = formHtml(draft, found);
@@ -333,8 +379,18 @@
         }
         const w = await getWorker((p) => { stat.textContent = '결과지 글자를 읽는 중… ' + p + '%'; });
         const { data } = await w.recognize(src);
+        let v = parseSheet(data.text);
+        // 키·나이·성별·골격근량을 못 읽었으면 결과지 윗부분을 크게 확대해 한 번 더 읽음
+        if (src.width && (v.height == null || (v._calc || []).includes('height') || v.age == null || !v.sex)) {
+          stat.textContent = '키·나이를 한 번 더 확인하는 중…';
+          const { data: d2 } = await w.recognize(zoomTop(src, 0.14));
+          const hd = headerRow(d2.text);
+          if (hd.height && !(hd._guess && v.height && !(v._calc || []).includes('height'))) { v.height = hd.height; v._calc = (v._calc || []).filter((x) => x !== 'height'); if (hd._guess) v._guess = hd._guess; }
+          if (hd.age) v.age = hd.age;
+          if (hd.sex && !v.sex) v.sex = hd.sex;
+          v = check(v);
+        }
         await w.terminate();
-        const v = parseSheet(data.text);
         const n = Object.keys(v).filter((k) => FMAP[k]).length;
         stat.textContent = n ? n + '개 항목을 읽었어요. 아래에서 확인해 주세요.' : '숫자를 거의 읽지 못했어요. 결과지를 밝은 곳에서 평평하게 다시 찍거나 직접 입력해 주세요.';
         openForm(v, true);
