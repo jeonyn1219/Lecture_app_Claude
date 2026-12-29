@@ -14,7 +14,7 @@
   const schoolSel = () => {
     let last = ''; try { last = localStorage.getItem(LASTS) || ''; } catch (e) { /* 무시 */ }
     if (C.schools.length === 1) return '<input type="hidden" id="fsc" value="' + esc(C.schools[0].id) + '">';
-    return '<label class="lbl" for="fsc">학교 또는 이용자</label><select id="fsc"><option value="">골라 주세요</option>' + C.schools.map((s) => '<option value="' + esc(s.id) + '"' + (s.id === last ? ' selected' : '') + '>' + esc(s.name) + (s.general ? ' (대학생이 아님)' : '') + '</option>').join('') + '</select>';
+    return '<label class="lbl" for="fsc">학교 또는 이용자</label><select id="fsc"><option value="">골라 주세요</option>' + C.schools.map((s) => '<option value="' + esc(s.id) + '"' + (s.id === last ? ' selected' : '') + '>' + esc(s.name) + '</option>').join('') + '</select>';
   };
   const isGen = (id) => !!(C.schools.find((s) => s.id === id) || {}).general;
   // 고른 소속에 따라 '학번' 칸을 '아이디' 칸으로 바꿈
@@ -62,7 +62,7 @@
 
   // ---------- 학생 가입 ----------
   window.CloudView.screens.sjoin = function (app, go) {
-    app.innerHTML = '<main class="screen"><button class="bk" id="bk">‹ 로그인</button><div><h1>처음 가입하기</h1><div class="sub">학생은 학번이 아이디가 돼요. 대학생이 아니면 ‘일반 이용자’를 고르세요.</div></div>' +
+    app.innerHTML = '<main class="screen"><button class="bk" id="bk">‹ 로그인</button><div><h1>처음 가입하기</h1><div class="sub">학생은 학번이 아이디가 돼요. 일반 이용자는 아이디를 직접 만들어요.</div></div>' +
       '<form class="card cform" id="f">' + schoolSel() + NO +
       '<label class="lbl" for="fnm">이름</label><input id="fnm" type="text" maxlength="30" autocomplete="name">' +
       '<label class="lbl" for="fpw">비밀번호 <small class="hint">8자 이상</small></label><input id="fpw" type="password" autocomplete="new-password">' +
