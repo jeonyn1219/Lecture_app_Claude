@@ -1,5 +1,6 @@
 /* =========================================================
    학생용 화면 흐름: 학교 → 학기 → 교과목 → 캐릭터 → 홈
+   교수자: 첫 화면 '교수자로 들어가기' → 모든 메뉴 + 과목별 학생 화면 미리보기
    - 학생이 고른 값은 이 기기 안(localStorage)에만 저장됩니다.
    ========================================================= */
 (function () {
@@ -22,7 +23,7 @@
     return null;
   }
   function save() {
-    const p = { school: st.school, year: st.year, sem: st.sem, course: st.course, name: st.name, avatar: st.avatar, done: st.done };
+    const p = { role: st.role, tpv: st.tpv, school: st.school, year: st.year, sem: st.sem, course: st.course, name: st.name, avatar: st.avatar, done: st.done };
     try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (e) { /* 저장 공간 없음 */ }
   }
   function cleanAvatar(a) {
@@ -51,9 +52,33 @@
     avatar: cleanAvatar(saved.avatar),
     done: !!saved.done,
     tab: 'basic',
+    role: saved.role === 'teacher' ? 'teacher' : 'student',
+    tpv: C.courses.some((c) => c.id === saved.tpv) ? saved.tpv : null,
     screen: 'school'
   };
   if (st.done && st.school && st.course) st.screen = 'home';
+  // 교수자 확인: 비밀번호에서 만든 열쇠(token)가 맞을 때만 교수자 화면을 엶
+  const TKEY = 'esa.teacher.v1';
+  const hex = (buf) => Array.from(new Uint8Array(buf)).map((x) => x.toString(16).padStart(2, '0')).join('');
+  async function derive(pw) {
+    const k = C.teacherKey;
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+    const salt = new Uint8Array(k.salt.match(/../g).map((h) => parseInt(h, 16)));
+    return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: k.iter }, base, 256));
+  }
+  async function tokenOk(tok) {
+    if (!tok || !/^[0-9a-f]{64}$/.test(tok) || !window.crypto || !crypto.subtle) return false;
+    const bytes = new Uint8Array(tok.match(/../g).map((h) => parseInt(h, 16)));
+    return hex(await crypto.subtle.digest('SHA-256', bytes)) === C.teacherKey.check;
+  }
+  const wantTeacher = st.role === 'teacher';
+  st.role = 'student';
+  if (wantTeacher) {
+    tokenOk(localStorage.getItem(TKEY)).then((ok) => {
+      if (ok) { st.role = 'teacher'; st.screen = 'home'; render(); }
+      else { try { localStorage.removeItem(TKEY); } catch (e) { /* 무시 */ } save(); }
+    });
+  }
 
   // ---------- 도우미 ----------
   const app = document.getElementById('app');
@@ -103,8 +128,40 @@
         '<button class="school' + (st.school === s.id ? ' on' : '') + '" data-act="school" data-v="' + s.id + '" aria-pressed="' + (st.school === s.id) + '">' +
         '<div class="badge" style="background:' + s.color + '">' + esc(s.ini) + '</div><div class="j" style="font-size:18px">' + esc(s.name) + '</div></button>'
       ).join('') + '</div>' +
-      '<div class="hint">학교 색은 임시값입니다. 공식 색상 확인 후 바꿉니다.</div>' +
-      nextBtn('다음') + '</main>';
+      nextBtn('다음') +
+      '<button class="linkbtn" data-act="tlogin" style="align-self:center;margin-top:4px">교수자 로그인</button></main>';
+  }
+
+  function vTlogin() {
+    return '<main class="screen">' +
+      '<button class="back" data-act="tback" aria-label="뒤로">' + icon('M15 5l-7 7 7 7', '#23264A').replace('stroke-width="2.2"', 'stroke-width="3"') + '</button>' +
+      '<div><h1>교수자 로그인</h1><div class="sub">교수자 비밀번호를 입력하세요.</div></div>' +
+      '<form id="tform" class="card" style="gap:10px"><label class="lbl" for="tpw">비밀번호</label>' +
+      '<input id="tpw" type="password" autocomplete="current-password" style="min-height:48px;border:3px solid var(--ink);border-radius:14px;padding:0 14px;font-size:18px">' +
+      '<div id="tmsg" class="hint" aria-live="polite"></div>' +
+      '<button class="big" type="submit">들어가기</button></form></main>';
+  }
+
+  // ---------- 교수자 홈: 학교·캐릭터 없이 모든 메뉴, 과목별 학생 화면 미리보기 ----------
+  function vTeacher() {
+    const pv = C.courses.find((c) => c.id === st.tpv);
+    const mods = pv ? pv.mods : Object.keys(C.modules);
+    let h = '<main class="screen" style="gap:12px;padding-top:16px">';
+    h += '<div><h1>교수자 화면</h1><div class="sub">모든 메뉴를 열어 볼 수 있어요. 과목을 고르면 그 과목 학생에게 보이는 메뉴만 보여 줍니다.</div></div>';
+    h += '<div class="chips" role="group" aria-label="학생 화면 미리보기">' +
+      '<button class="chip2' + (!pv ? ' on' : '') + '" data-act="tpv" data-v="" aria-pressed="' + !pv + '">전체 메뉴</button>' +
+      C.courses.map((c) => '<button class="chip2' + (st.tpv === c.id ? ' on' : '') + '" data-act="tpv" data-v="' + c.id + '" aria-pressed="' + (st.tpv === c.id) + '">' + esc(c.name) + '</button>').join('') + '</div>';
+    h += '<div class="grid2">' + mods.map((k, i) => {
+      const m = C.modules[k];
+      const wide = mods.length % 2 === 1 && i === mods.length - 1;
+      return '<button class="tile' + (wide ? ' wide' : '') + '" style="background:' + m.bg + '" data-act="mod" data-v="' + k + '">' +
+        '<div class="ic">' + icon(m.icon) + '</div><div class="n">' + esc(m.name) + '</div><div class="d">' + esc(m.desc) + '</div></button>';
+    }).join('') + '</div>';
+    if (pv && pv.note) h += '<div class="note">' + esc(pv.note) + '</div>';
+    h += installCard();
+    h += '<button class="linkbtn" data-act="student" style="align-self:center">교수자 로그아웃</button>';
+    h += '<div class="foot">v' + C.version + ' · 교수자 미리보기</div></main>';
+    return h;
   }
 
   function vTerm() {
@@ -128,7 +185,6 @@
         '<button class="course' + (st.course === c.id ? ' on' : '') + '" data-act="course" data-v="' + c.id + '" aria-pressed="' + (st.course === c.id) + '">' +
         '<span class="n">' + esc(c.name) + '</span><span class="c">' + c.mods.map((k) => esc(C.modules[k].name)).join(' · ') + '</span></button>'
       ).join('') +
-      '<div class="hint">앞으로는 교수자가 등록한 수업만 보이게 됩니다.</div>' +
       nextBtn('다음') + '</main>';
   }
 
@@ -173,6 +229,7 @@
   }
 
   function vHome() {
+    if (st.role === 'teacher') return vTeacher();
     const s = school(), c = course();
     const o = avatarOpts();
     const mods = c ? c.mods : [];
@@ -245,8 +302,26 @@
       window.Views[rt.name].render(app, rt.sub);
       return;
     }
-    const v = { school: vSchool, term: vTerm, course: vCourse, avatar: vAvatar, home: vHome }[st.screen];
+    const v = { school: vSchool, term: vTerm, course: vCourse, avatar: vAvatar, home: vHome, tlogin: vTlogin }[st.screen];
     app.innerHTML = v();
+    const tf = document.getElementById('tform');
+    if (tf) {
+      document.getElementById('tpw').focus();
+      tf.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const msg = document.getElementById('tmsg');
+        const pw = document.getElementById('tpw').value.trim();
+        if (!pw) return;
+        msg.textContent = '확인 중…';
+        try {
+          const tok = await derive(pw);
+          if (await tokenOk(tok)) {
+            localStorage.setItem(TKEY, tok);
+            st.role = 'teacher'; save(); location.hash = ''; go('home');
+          } else { msg.textContent = '비밀번호가 맞지 않아요.'; }
+        } catch (err) { msg.textContent = '이 브라우저에서는 확인할 수 없어요.'; }
+      });
+    }
     const nick = document.getElementById('nick');
     if (nick) {
       nick.addEventListener('input', () => {
@@ -288,6 +363,10 @@
       }
       case 'blush': st.avatar.blush = !st.avatar.blush; save(); render(); break;
       case 'restart': go('school'); break;
+      case 'tlogin': go('tlogin'); break;
+      case 'tback': go('school'); break;
+      case 'student': st.role = 'student'; try { localStorage.removeItem(TKEY); } catch (e) { /* 무시 */ } save(); location.hash = ''; go(st.done && st.school && st.course ? 'home' : 'school'); break;
+      case 'tpv': st.tpv = v || null; save(); render(); break;
       case 'edit': st.tab = 'basic'; go('avatar'); break;
       case 'nav-home': window.scrollTo(0, 0); break;
       case 'mod': {

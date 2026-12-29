@@ -370,7 +370,7 @@
         (C ? '<div class="card combo"><h2 class="h2">③ 맞춤형 결과 해설</h2><p><b>나의 체성분 분석 결과</b><br>' + esc(C.t) + '<br>' + esc(C.g) + '</p>' +
           '<div class="think"><b>💡 운동생리학으로 알아보기</b><br>' + esc(C.q) + '</div>' +
           '<div class="row"><a class="pill" href="#/calc/exercise">맞춤 운동 칼로리 계산</a><a class="pill" href="#/calc/food">식단 칼로리 계산</a></div>' +
-          '<p class="hint">이 해설은 생성형 AI가 아니라, 앱에 등록된 기준표(교수자 검토용)에 따라 자동으로 고른 문장입니다.</p></div>' : '') +
+          '<p class="hint">이 해설은 생성형 AI가 아니라, 앱에 등록된 기준표에 따라 자동으로 고른 문장입니다.</p></div>' : '') +
         '<details class="ref"><summary>근거 문헌</summary><ol>' + usedRefs.map((k) => '<li>' + esc(K.refs[k]) + '</li>').join('') + '</ol></details>' +
         '<p class="hint">이 분석은 교육용이며 의학적 진단이 아닙니다. 생체전기저항법(BIA)은 수분 상태·식사·운동 직후에 따라 값이 달라지므로, 같은 조건(아침 공복, 운동 전)에서 측정해 비교하세요.</p>';
     }

@@ -5,7 +5,7 @@
    - 나중에 교수자 관리 화면이 생기면 이 값을 화면에서 수정하게 됩니다.
    ========================================================= */
 window.APP_CONFIG = {
-  version: '0.2.1',
+  version: '0.2.4',
   appName: '운동과학 실험실',
 
   // 디자인 값 (시안 A 파스텔 스티커)
@@ -45,7 +45,7 @@ window.APP_CONFIG = {
   // 교과목별로 보일 메뉴 (교수자가 켜고 끌 수 있게 될 예정)
   courses: [
     { id: 'phys', name: '운동생리학', mods: ['lab', 'calc', 'quiz'], quest: '이번 주 실험 1개 완료하기' },
-    { id: 'anat', name: '기능해부학', mods: ['quiz'], quest: '핵심 개념 퀴즈 1세트 풀기', note: '기능해부학 전용 콘텐츠는 강의자료를 받은 뒤 추가합니다.' },
+    { id: 'anat', name: '기능해부학', mods: ['quiz'], quest: '핵심 개념 퀴즈 1세트 풀기' },
     { id: 'rx', name: '운동처방론', mods: ['rx', 'calc', 'body', 'quiz'], quest: '대상자 1명 처방 카드 만들기' },
     { id: 'diet', name: '운동과 다이어트', mods: ['habit', 'body', 'calc', 'quiz'], quest: '' },
     { id: 'meas', name: '체육측정평가 및 통계학', mods: ['body', 'calc', 'quiz'], quest: '측정값 1회 기록하기' }
@@ -65,6 +65,10 @@ window.APP_CONFIG = {
     accs: [['none', '없음'], ['band', '헤어밴드'], ['cap', '캡모자'], ['glasses', '안경']],
     arts: [['2d', '2D'], ['3d', '3D'], ['pixel', '픽셀']]
   },
+
+  // 교수자 비밀번호 확인값 (비밀번호 자체는 저장하지 않음, PBKDF2-SHA256)
+  // 비밀번호를 바꾸려면 새 확인값을 만들어 아래 세 값을 바꿉니다.
+  teacherKey: { salt: '46b15d4aaac875302c33c0bcc9aea851', iter: 600000, check: 'bbace99dd38f72a028a55423709ee1fd1ce9a87e91f40bee10428ddc0e99bdfd' },
 
   // 주간 신체활동 목표 (WHO, 2020: 성인 주 150–300분 중강도)
   weeklyGoalMin: 150

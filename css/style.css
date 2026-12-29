@@ -9,7 +9,7 @@
   --violet: #8C7BFF;
   --off: #D6D9E8;
   --j: 'Jua', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
-  --b: 'Gowun Dodum', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --b: 'Jua', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
